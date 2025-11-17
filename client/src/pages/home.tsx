@@ -75,6 +75,42 @@ export default function Home() {
     },
   });
 
+  // Enhance user's prompt with AI
+  const enhancePromptMutation = useMutation({
+    mutationFn: async (userPrompt: string) => {
+      const response = await apiRequest("POST", "/api/enhance-prompt", {
+        prompt: userPrompt,
+      });
+      return response.json() as Promise<{ enhanced: string }>;
+    },
+    onSuccess: (data) => {
+      setPrompt(data.enhanced);
+      toast({
+        title: "Prompt Enhanced!",
+        description: "Your concept has been refined with professional details. You can still edit it.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Enhancement Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleEnhancePrompt = () => {
+    if (!prompt.trim() || prompt.trim().length < 3) {
+      toast({
+        title: "Nothing to Enhance",
+        description: "Please write a basic concept first (at least 3 characters).",
+        variant: "destructive",
+      });
+      return;
+    }
+    enhancePromptMutation.mutate(prompt.trim());
+  };
+
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(true);
@@ -328,8 +364,27 @@ export default function Home() {
                       className="min-h-48 resize-none bg-card border-primary/30 focus:border-primary focus:shadow-[0_0_20px_rgba(255,20,147,0.2)] transition-all"
                       data-testid="textarea-prompt"
                     />
-                    <div className="mt-2 text-sm text-muted-foreground text-right">
-                      {prompt.length} characters
+                    <div className="mt-2 flex items-center justify-between">
+                      <Button
+                        onClick={handleEnhancePrompt}
+                        disabled={!prompt.trim() || prompt.trim().length < 3 || enhancePromptMutation.isPending}
+                        variant="outline"
+                        size="sm"
+                        className="text-xs"
+                        data-testid="button-enhance-prompt"
+                      >
+                        {enhancePromptMutation.isPending ? (
+                          <>
+                            <Loader2 className="w-3 h-3 mr-2 animate-spin" />
+                            Enhancing...
+                          </>
+                        ) : (
+                          "✨ Enhance My Prompt"
+                        )}
+                      </Button>
+                      <span className="text-sm text-muted-foreground">
+                        {prompt.length} characters
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -356,7 +411,7 @@ export default function Home() {
             )}
 
             {/* Loading overlay */}
-            {(initialGenerationMutation.isPending || completeGenerationMutation.isPending) && (
+            {(initialGenerationMutation.isPending || completeGenerationMutation.isPending || enhancePromptMutation.isPending) && (
               <div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50">
                 <div className="text-center">
                   <div className="flex gap-2 justify-center mb-6">
@@ -365,11 +420,13 @@ export default function Home() {
                     <div className="w-3 h-3 bg-primary rounded-full animate-pulse delay-150" />
                   </div>
                   <p className="text-lg font-medium" style={{ fontFamily: 'var(--font-serif)' }}>
+                    {enhancePromptMutation.isPending && "Enhancing your concept..."}
                     {initialGenerationMutation.isPending && "Generating on-skin variations..."}
                     {completeGenerationMutation.isPending && "Creating print and stencil versions..."}
                   </p>
                   <p className="text-sm text-muted-foreground mt-2">
-                    This may take up to 60 seconds
+                    {enhancePromptMutation.isPending && "This will just take a moment"}
+                    {(initialGenerationMutation.isPending || completeGenerationMutation.isPending) && "This may take up to 60 seconds"}
                   </p>
                 </div>
               </div>

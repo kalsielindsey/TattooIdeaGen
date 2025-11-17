@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import multer from "multer";
 import { storage } from "./storage";
 import { generateTattooRequestSchema } from "@shared/schema";
-import { analyzeReferenceImages, generateTattooImage, reproduceImageExactly } from "./gemini";
+import { analyzeReferenceImages, generateTattooImage, reproduceImageExactly, enhancePrompt } from "./gemini";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -192,6 +192,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching generation:", error);
       res.status(500).json({ message: "Failed to fetch generation" });
+    }
+  });
+
+  // Enhance user's prompt with AI suggestions
+  app.post("/api/enhance-prompt", async (req, res) => {
+    try {
+      const { prompt } = req.body;
+
+      if (!prompt || typeof prompt !== "string" || prompt.trim().length < 3) {
+        return res.status(400).json({ 
+          message: "Please provide a concept to enhance (at least 3 characters)" 
+        });
+      }
+
+      console.log("Enhancing user prompt...");
+      const enhanced = await enhancePrompt(prompt.trim());
+      
+      res.json({ enhanced });
+    } catch (error) {
+      console.error("Error enhancing prompt:", error);
+      
+      if (error instanceof Error) {
+        return res.status(500).json({ message: error.message });
+      }
+      
+      res.status(500).json({ message: "Failed to enhance prompt. Please try again." });
     }
   });
 
