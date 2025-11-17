@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import multer from "multer";
 import { storage } from "./storage";
 import { generateTattooRequestSchema } from "@shared/schema";
-import { analyzeReferenceImages, generateTattooImage } from "./openai";
+import { analyzeReferenceImages, generateTattooImage } from "./gemini";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -43,12 +43,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let enhancedPrompt = prompt;
 
       if (base64Images.length > 0) {
-        console.log(`Analyzing ${base64Images.length} reference images with GPT-5...`);
+        console.log(`Analyzing ${base64Images.length} reference images with Gemini...`);
         enhancedPrompt = await analyzeReferenceImages(prompt, base64Images);
         console.log("Enhanced prompt created from reference analysis");
       }
 
-      console.log("Generating three tattoo variations with DALL-E 3...");
+      console.log("Generating three tattoo variations with Gemini AI...");
       
       const [onSkinImageUrl, printImageUrl, stencilImageUrl] = await Promise.all([
         generateTattooImage(enhancedPrompt, "on-skin"),
@@ -73,12 +73,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof Error) {
         if (error.message.includes("API key")) {
           return res.status(500).json({ 
-            message: "OpenAI API key issue. Please check your API key configuration." 
+            message: "AI configuration issue. Please check your setup." 
           });
         }
         if (error.message.includes("quota") || error.message.includes("rate limit")) {
           return res.status(429).json({ 
-            message: "OpenAI rate limit exceeded. Please try again in a few moments." 
+            message: "Rate limit exceeded. Please try again in a few moments." 
           });
         }
         if (error.message.includes("variation")) {
