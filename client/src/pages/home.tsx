@@ -210,6 +210,52 @@ export default function Home() {
           </header>
 
           <main className="max-w-6xl mx-auto px-6 py-12">
+            {/* How It Works Section - Only show if no generation started */}
+            {!initialGeneration && (
+              <div className="mb-16">
+                <h2 className="text-2xl font-bold text-center mb-8" style={{ fontFamily: 'var(--font-serif)' }}>
+                  How It Works
+                </h2>
+                <div className="grid md:grid-cols-5 gap-6 max-w-5xl mx-auto">
+                  <div className="text-center">
+                    <div className="w-12 h-12 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center mx-auto mb-3">
+                      <span className="text-lg font-bold text-primary">1</span>
+                    </div>
+                    <h3 className="font-semibold mb-2 text-sm">Upload your reference photos</h3>
+                    <p className="text-xs text-muted-foreground">Add any images that show the style, elements, or vibe you want in your tattoo design.</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="w-12 h-12 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center mx-auto mb-3">
+                      <span className="text-lg font-bold text-primary">2</span>
+                    </div>
+                    <h3 className="font-semibold mb-2 text-sm">Describe your concept</h3>
+                    <p className="text-xs text-muted-foreground">Share the details—style preferences, symbolism, placement ideas, colors, or anything specific you want included.</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="w-12 h-12 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center mx-auto mb-3">
+                      <span className="text-lg font-bold text-primary">3</span>
+                    </div>
+                    <h3 className="font-semibold mb-2 text-sm">Click "Generate Design"</h3>
+                    <p className="text-xs text-muted-foreground">The app will create three design options based on your references and concept.</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="w-12 h-12 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center mx-auto mb-3">
+                      <span className="text-lg font-bold text-primary">4</span>
+                    </div>
+                    <h3 className="font-semibold mb-2 text-sm">Choose your favorite</h3>
+                    <p className="text-xs text-muted-foreground">Select the design that fits your vision best.</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="w-12 h-12 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center mx-auto mb-3">
+                      <span className="text-lg font-bold text-primary">5</span>
+                    </div>
+                    <h3 className="font-semibold mb-2 text-sm">Get the final result</h3>
+                    <p className="text-xs text-muted-foreground">After choosing your favorite option, the app will produce a polished, high-resolution final design for you.</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Input Form - Only show if no generation started */}
             {!initialGeneration && (
               <>
@@ -278,7 +324,7 @@ export default function Home() {
                       id="prompt"
                       value={prompt}
                       onChange={(e) => setPrompt(e.target.value)}
-                      placeholder="Describe your tattoo concept in detail... Include style preferences, symbolism, size, placement ideas, and any specific elements you want incorporated."
+                      placeholder="Describe your tattoo concept in detail… Include style preferences, symbolism, size, placement ideas, and any specific elements you want incorporated."
                       className="min-h-48 resize-none bg-card border-primary/30 focus:border-primary focus:shadow-[0_0_20px_rgba(255,20,147,0.2)] transition-all"
                       data-testid="textarea-prompt"
                     />
