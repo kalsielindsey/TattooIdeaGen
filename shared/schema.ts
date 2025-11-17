@@ -36,6 +36,7 @@ export type User = typeof users.$inferSelect;
 
 export const tattooGenerations = pgTable("tattoo_generations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
   prompt: text("prompt").notNull(),
   enhancedPrompt: text("enhanced_prompt"),
   // Step 1: Three on-skin variations to choose from
@@ -52,6 +53,7 @@ export const tattooGenerations = pgTable("tattoo_generations", {
 
 export const insertTattooGenerationSchema = createInsertSchema(tattooGenerations).omit({
   id: true,
+  userId: true,
   createdAt: true,
   status: true,
 });

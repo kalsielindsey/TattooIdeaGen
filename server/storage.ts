@@ -7,7 +7,7 @@ import {
   tattooGenerations,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (required for Replit Auth)
@@ -25,11 +25,12 @@ export interface IStorage {
     }
   ): Promise<User>;
   // Tattoo generation operations
-  createTattooGeneration(generation: InsertTattooGeneration): Promise<TattooGeneration>;
-  getTattooGeneration(id: string): Promise<TattooGeneration | undefined>;
-  getAllTattooGenerations(): Promise<TattooGeneration[]>;
+  createTattooGeneration(userId: string, generation: InsertTattooGeneration): Promise<TattooGeneration>;
+  getTattooGeneration(id: string, userId: string): Promise<TattooGeneration | undefined>;
+  getUserTattooGenerations(userId: string): Promise<TattooGeneration[]>;
   completeTattooGeneration(
-    id: string, 
+    id: string,
+    userId: string,
     selectedOption: string, 
     printImageUrl: string, 
     stencilImageUrl: string
@@ -85,34 +86,37 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Tattoo generation operations
-  async createTattooGeneration(insertGeneration: InsertTattooGeneration): Promise<TattooGeneration> {
+  async createTattooGeneration(userId: string, insertGeneration: InsertTattooGeneration): Promise<TattooGeneration> {
     const [generation] = await db
       .insert(tattooGenerations)
       .values({
         ...insertGeneration,
+        userId,
         status: "initial",
       })
       .returning();
     return generation;
   }
 
-  async getTattooGeneration(id: string): Promise<TattooGeneration | undefined> {
+  async getTattooGeneration(id: string, userId: string): Promise<TattooGeneration | undefined> {
     const [generation] = await db
       .select()
       .from(tattooGenerations)
-      .where(eq(tattooGenerations.id, id));
+      .where(and(eq(tattooGenerations.id, id), eq(tattooGenerations.userId, userId)));
     return generation;
   }
 
-  async getAllTattooGenerations(): Promise<TattooGeneration[]> {
+  async getUserTattooGenerations(userId: string): Promise<TattooGeneration[]> {
     return await db
       .select()
       .from(tattooGenerations)
+      .where(eq(tattooGenerations.userId, userId))
       .orderBy(tattooGenerations.createdAt);
   }
 
   async completeTattooGeneration(
     id: string,
+    userId: string,
     selectedOption: string,
     printImageUrl: string,
     stencilImageUrl: string
@@ -125,11 +129,11 @@ export class DatabaseStorage implements IStorage {
         stencilImageUrl,
         status: "complete",
       })
-      .where(eq(tattooGenerations.id, id))
+      .where(and(eq(tattooGenerations.id, id), eq(tattooGenerations.userId, userId)))
       .returning();
 
     if (!generation) {
-      throw new Error("Generation not found");
+      throw new Error("Generation not found or access denied");
     }
 
     return generation;

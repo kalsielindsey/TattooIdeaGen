@@ -45,8 +45,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Step 1: Generate initial 3 on-skin variations (requires active subscription/trial)
-  app.post("/api/generate-initial", isAuthenticated, hasActiveSubscription, upload.array("referenceImages", 10), async (req, res) => {
+  app.post("/api/generate-initial", isAuthenticated, hasActiveSubscription, upload.array("referenceImages", 10), async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const { prompt } = req.body;
 
       if (!prompt || typeof prompt !== "string" || prompt.trim().length < 10) {
@@ -83,7 +84,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log("All three on-skin variations generated successfully");
 
-      const tattooGeneration = await storage.createTattooGeneration({
+      const tattooGeneration = await storage.createTattooGeneration(userId, {
         prompt,
         enhancedPrompt,
         onSkinOption1,
@@ -119,8 +120,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Step 2: Complete generation with print and stencil after user selection (requires active subscription/trial)
-  app.post("/api/complete-generation/:id", isAuthenticated, hasActiveSubscription, async (req, res) => {
+  app.post("/api/complete-generation/:id", isAuthenticated, hasActiveSubscription, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const { id } = req.params;
       const { selectedOption } = req.body;
 
@@ -130,9 +132,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      const generation = await storage.getTattooGeneration(id);
+      const generation = await storage.getTattooGeneration(id, userId);
       if (!generation) {
-        return res.status(404).json({ message: "Generation not found" });
+        return res.status(404).json({ message: "Generation not found or access denied" });
       }
 
       console.log(`User selected option ${selectedOption}. Reproducing exact design as print and stencil...`);
@@ -171,6 +173,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const completed = await storage.completeTattooGeneration(
         id,
+        userId,
         selectedOption,
         printImageUrl,
         stencilImageUrl
@@ -196,9 +199,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/generations", async (req, res) => {
+  app.get("/api/generations", isAuthenticated, hasActiveSubscription, async (req: any, res) => {
     try {
-      const generations = await storage.getAllTattooGenerations();
+      const userId = req.user.claims.sub;
+      const generations = await storage.getUserTattooGenerations(userId);
       res.json(generations);
     } catch (error) {
       console.error("Error fetching generations:", error);
@@ -206,11 +210,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/generations/:id", async (req, res) => {
+  app.get("/api/generations/:id", isAuthenticated, hasActiveSubscription, async (req: any, res) => {
     try {
-      const generation = await storage.getTattooGeneration(req.params.id);
+      const userId = req.user.claims.sub;
+      const generation = await storage.getTattooGeneration(req.params.id, userId);
       if (!generation) {
-        return res.status(404).json({ message: "Generation not found" });
+        return res.status(404).json({ message: "Generation not found or access denied" });
       }
       res.json(generation);
     } catch (error) {
