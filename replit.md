@@ -30,6 +30,10 @@ Preferred communication style: Simple, everyday language.
   - Step 1: Input form → 3 on-skin variation selection grid
   - Step 2: Final result display with selected on-skin + print + stencil
 - File upload with drag-and-drop interface supporting multiple reference images (up to 10MB per file)
+- Optional "Enhance My Prompt" feature: AI-powered button that transforms basic concepts into detailed, professional descriptions optimized for tattoo generation
+  - Inline loading state (no blocking overlay)
+  - Enhanced text replaces original, but remains editable
+  - Graceful degradation on failure (returns original text)
 - Selection UI with visual feedback (ring highlight + checkmark on chosen option)
 - Download buttons for final designs with blob conversion
 - "Start Over" and "Create New Design" buttons for workflow reset
@@ -46,6 +50,7 @@ Preferred communication style: Simple, everyday language.
 - Two-step RESTful workflow:
   - Step 1: `POST /api/generate-initial` - Generate 3 on-skin variations
   - Step 2: `POST /api/complete-generation/:id` - Generate print + stencil for selected variation
+- Optional enhancement endpoint: `POST /api/enhance-prompt` - Transform basic concept into detailed description using AI (min 3 chars)
 - Multipart form data handling using Multer middleware for file uploads
 - In-memory storage buffer for uploaded images (10MB file size limit)
 - Request validation using Zod schemas shared between client and server
