@@ -8,6 +8,12 @@ export interface IStorage {
   createTattooGeneration(generation: InsertTattooGeneration): Promise<TattooGeneration>;
   getTattooGeneration(id: string): Promise<TattooGeneration | undefined>;
   getAllTattooGenerations(): Promise<TattooGeneration[]>;
+  completeTattooGeneration(
+    id: string, 
+    selectedOption: string, 
+    printImageUrl: string, 
+    stencilImageUrl: string
+  ): Promise<TattooGeneration>;
 }
 
 export class MemStorage implements IStorage {
@@ -41,11 +47,38 @@ export class MemStorage implements IStorage {
     const generation: TattooGeneration = {
       ...insertGeneration,
       enhancedPrompt: insertGeneration.enhancedPrompt ?? null,
+      selectedOption: insertGeneration.selectedOption ?? null,
+      printImageUrl: insertGeneration.printImageUrl ?? null,
+      stencilImageUrl: insertGeneration.stencilImageUrl ?? null,
+      status: "initial",
       id,
       createdAt: new Date(),
     };
     this.tattooGenerations.set(id, generation);
     return generation;
+  }
+
+  async completeTattooGeneration(
+    id: string,
+    selectedOption: string,
+    printImageUrl: string,
+    stencilImageUrl: string
+  ): Promise<TattooGeneration> {
+    const existing = this.tattooGenerations.get(id);
+    if (!existing) {
+      throw new Error("Generation not found");
+    }
+
+    const updated: TattooGeneration = {
+      ...existing,
+      selectedOption,
+      printImageUrl,
+      stencilImageUrl,
+      status: "complete",
+    };
+
+    this.tattooGenerations.set(id, updated);
+    return updated;
   }
 
   async getTattooGeneration(id: string): Promise<TattooGeneration | undefined> {

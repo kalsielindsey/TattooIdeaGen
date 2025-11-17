@@ -20,7 +20,8 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  app.post("/api/generate-tattoo", upload.array("referenceImages", 10), async (req, res) => {
+  // Step 1: Generate initial 3 on-skin variations
+  app.post("/api/generate-initial", upload.array("referenceImages", 10), async (req, res) => {
     try {
       const { prompt } = req.body;
 
@@ -48,27 +49,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log("Enhanced prompt created from reference analysis");
       }
 
-      console.log("Generating three tattoo variations with Gemini AI...");
+      console.log("Generating three on-skin variations with Gemini AI...");
       
-      const [onSkinImageUrl, printImageUrl, stencilImageUrl] = await Promise.all([
+      const [onSkinOption1, onSkinOption2, onSkinOption3] = await Promise.all([
         generateTattooImage(enhancedPrompt, "on-skin"),
-        generateTattooImage(enhancedPrompt, "print"),
-        generateTattooImage(enhancedPrompt, "stencil"),
+        generateTattooImage(enhancedPrompt, "on-skin"),
+        generateTattooImage(enhancedPrompt, "on-skin"),
       ]);
 
-      console.log("All three variations generated successfully");
+      console.log("All three on-skin variations generated successfully");
 
       const tattooGeneration = await storage.createTattooGeneration({
         prompt,
         enhancedPrompt,
-        onSkinImageUrl,
-        printImageUrl,
-        stencilImageUrl,
+        onSkinOption1,
+        onSkinOption2,
+        onSkinOption3,
       });
 
       res.json(tattooGeneration);
     } catch (error) {
-      console.error("Error generating tattoo:", error);
+      console.error("Error generating initial variations:", error);
       
       if (error instanceof Error) {
         if (error.message.includes("API key")) {
@@ -90,6 +91,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       res.status(500).json({ message: "Failed to generate tattoo designs. Please try again." });
+    }
+  });
+
+  // Step 2: Complete generation with print and stencil after user selection
+  app.post("/api/complete-generation/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { selectedOption } = req.body;
+
+      if (!selectedOption || !["1", "2", "3"].includes(selectedOption)) {
+        return res.status(400).json({ 
+          message: "Please select a valid option (1, 2, or 3)" 
+        });
+      }
+
+      const generation = await storage.getTattooGeneration(id);
+      if (!generation) {
+        return res.status(404).json({ message: "Generation not found" });
+      }
+
+      console.log(`User selected option ${selectedOption}. Generating print and stencil variations...`);
+
+      const enhancedPrompt = generation.enhancedPrompt || generation.prompt;
+
+      const [printImageUrl, stencilImageUrl] = await Promise.all([
+        generateTattooImage(enhancedPrompt, "print"),
+        generateTattooImage(enhancedPrompt, "stencil"),
+      ]);
+
+      console.log("Print and stencil variations generated successfully");
+
+      const completed = await storage.completeTattooGeneration(
+        id,
+        selectedOption,
+        printImageUrl,
+        stencilImageUrl
+      );
+
+      res.json(completed);
+    } catch (error) {
+      console.error("Error completing generation:", error);
+      
+      if (error instanceof Error) {
+        if (error.message.includes("not found")) {
+          return res.status(404).json({ message: error.message });
+        }
+        if (error.message.includes("quota") || error.message.includes("rate limit")) {
+          return res.status(429).json({ 
+            message: "Rate limit exceeded. Please try again in a few moments." 
+          });
+        }
+        return res.status(500).json({ message: error.message });
+      }
+      
+      res.status(500).json({ message: "Failed to complete generation. Please try again." });
     }
   });
 
