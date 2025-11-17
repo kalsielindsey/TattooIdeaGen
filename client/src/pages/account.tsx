@@ -71,12 +71,21 @@ export default function Account() {
         }
       
       case "past_due":
-        return {
-          icon: <AlertCircle className="h-6 w-6 text-yellow-500" data-testid="icon-status-past-due" />,
-          label: "Payment Failed",
-          description: "Your recent payment failed. Please update your payment method to continue service.",
-          variant: "default" as const,
-        };
+        if (subscriptionEndsAt && subscriptionEndsAt > now) {
+          return {
+            icon: <AlertCircle className="h-6 w-6 text-yellow-500" data-testid="icon-status-past-due" />,
+            label: "Payment Failed (Grace Period)",
+            description: `Your recent payment failed. Please update your payment method before ${format(subscriptionEndsAt, "MMMM d, yyyy")} to continue service.`,
+            variant: "default" as const,
+          };
+        } else {
+          return {
+            icon: <XCircle className="h-6 w-6 text-destructive" data-testid="icon-status-past-due-expired" />,
+            label: "Subscription Expired",
+            description: "Your grace period has ended. Please subscribe to regain access.",
+            variant: "destructive" as const,
+          };
+        }
       
       case "canceled":
         return {
@@ -132,17 +141,29 @@ export default function Account() {
             
             {user.subscriptionStatus === "past_due" && (
               <div className="space-y-2">
-                <p className="text-sm text-muted-foreground" data-testid="text-grace-period-info">
-                  Your account is in a grace period. Update your payment method in Stripe to restore full access.
-                </p>
-                <Button 
-                  variant="outline" 
-                  className="w-full"
-                  onClick={() => window.open("https://billing.stripe.com/p/login/test_placeholder", "_blank")}
-                  data-testid="button-update-payment"
-                >
-                  Update Payment Method
-                </Button>
+                {user.subscriptionEndsAt && new Date(user.subscriptionEndsAt) > new Date() ? (
+                  <>
+                    <p className="text-sm text-muted-foreground" data-testid="text-grace-period-info">
+                      Your account is in a grace period. Update your payment method in Stripe to restore full access.
+                    </p>
+                    <Button 
+                      variant="outline" 
+                      className="w-full"
+                      onClick={() => window.open("https://billing.stripe.com/p/login/test_placeholder", "_blank")}
+                      data-testid="button-update-payment"
+                    >
+                      Update Payment Method
+                    </Button>
+                  </>
+                ) : (
+                  <Button 
+                    className="w-full"
+                    onClick={() => window.location.href = "/pricing"}
+                    data-testid="button-resubscribe"
+                  >
+                    Resubscribe Now
+                  </Button>
+                )}
               </div>
             )}
 

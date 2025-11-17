@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation } from "@tanstack/react-query";
-import { apiFormDataRequest, apiRequest } from "@/lib/queryClient";
+import { apiFormDataRequest, apiRequest, queryClient } from "@/lib/queryClient";
 import type { TattooGeneration } from "@shared/schema";
 import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
@@ -55,6 +55,8 @@ export default function Home() {
         return;
       }
       if (isForbiddenError(error)) {
+        // Refetch user data to sync frontend with backend
+        queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
         toast({
           title: "Subscription Required",
           description: "Please subscribe to generate tattoo designs.",
@@ -99,6 +101,8 @@ export default function Home() {
         return;
       }
       if (isForbiddenError(error)) {
+        // Refetch user data to sync frontend with backend
+        queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
         toast({
           title: "Subscription Required",
           description: "Please subscribe to complete tattoo designs.",
@@ -131,6 +135,17 @@ export default function Home() {
       });
     },
     onError: (error: Error) => {
+      if (isForbiddenError(error)) {
+        // Refetch user data to sync frontend with backend
+        queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+        toast({
+          title: "Subscription Required",
+          description: "Please subscribe to enhance prompts.",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/pricing", 2000);
+        return;
+      }
       toast({
         title: "Enhancement Failed",
         description: error.message,
@@ -265,10 +280,11 @@ export default function Home() {
   };
 
   // Check if user has active access (subscription or trial)
+  const now = new Date();
   const hasActiveAccess = user && (
     user.subscriptionStatus === "active" ||
-    user.subscriptionStatus === "past_due" ||
-    (user.subscriptionStatus === "trial" && user.trialEndsAt && new Date(user.trialEndsAt) > new Date())
+    (user.subscriptionStatus === "past_due" && user.subscriptionEndsAt && new Date(user.subscriptionEndsAt) > now) ||
+    (user.subscriptionStatus === "trial" && user.trialEndsAt && new Date(user.trialEndsAt) > now)
   );
 
   return (

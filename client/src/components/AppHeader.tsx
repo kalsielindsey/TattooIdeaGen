@@ -25,12 +25,16 @@ export function AppHeader() {
                   Account
                 </a>
               </Link>
-              <Button variant="outline" size="sm" asChild data-testid="button-profile">
-                <Link href="/account">
+              <Link href="/account">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  data-testid="button-profile"
+                >
                   <User className="h-4 w-4 mr-2" />
                   {user.firstName || user.email}
-                </Link>
-              </Button>
+                </Button>
+              </Link>
             </>
           ) : (
             <>

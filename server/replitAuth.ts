@@ -190,11 +190,11 @@ export const hasActiveSubscription: RequestHandler = async (req, res, next) => {
   // Allow access if:
   // 1. Active subscription
   // 2. Trial period hasn't expired
-  // 3. Past_due (grace period)
+  // 3. Past_due (grace period) AND grace period hasn't expired
   if (
     status === "active" ||
     (status === "trial" && user.trialEndsAt && user.trialEndsAt > now) ||
-    status === "past_due"
+    (status === "past_due" && user.subscriptionEndsAt && user.subscriptionEndsAt > now)
   ) {
     return next();
   }

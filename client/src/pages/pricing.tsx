@@ -35,10 +35,11 @@ export default function Pricing() {
     createCheckoutMutation.mutate();
   };
 
+  const now = new Date();
   const hasActiveAccess = user && (
     user.subscriptionStatus === "active" ||
-    user.subscriptionStatus === "past_due" ||
-    (user.subscriptionStatus === "trial" && user.trialEndsAt && new Date(user.trialEndsAt) > new Date())
+    (user.subscriptionStatus === "past_due" && user.subscriptionEndsAt && new Date(user.subscriptionEndsAt) > now) ||
+    (user.subscriptionStatus === "trial" && user.trialEndsAt && new Date(user.trialEndsAt) > now)
   );
 
   return (

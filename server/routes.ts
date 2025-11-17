@@ -367,10 +367,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           const [user] = await db.select().from(users).where(eq(users.stripeCustomerId, customerId));
           
-          if (user) {
-            // Set to past_due for grace period
+          if (user && user.stripeSubscriptionId) {
+            // Fetch subscription to get current_period_end for grace period
+            const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
+            const periodEnd = (subscription as any).current_period_end;
+            
+            // Set to past_due for grace period with subscription end date
             await storage.updateUserSubscription(user.id, {
               subscriptionStatus: 'past_due',
+              subscriptionEndsAt: periodEnd ? new Date(periodEnd * 1000) : null,
             });
           }
           break;
