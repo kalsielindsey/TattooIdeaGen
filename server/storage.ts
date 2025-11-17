@@ -20,8 +20,11 @@ export interface IStorage {
       stripeCustomerId?: string;
       stripeSubscriptionId?: string;
       subscriptionStatus?: string;
+      subscriptionTier?: string;
       trialEndsAt?: Date | null;
       subscriptionEndsAt?: Date | null;
+      monthlyUsageCount?: string;
+      usageResetDate?: Date | null;
     }
   ): Promise<User>;
   // Tattoo generation operations
@@ -65,8 +68,11 @@ export class DatabaseStorage implements IStorage {
       stripeCustomerId?: string;
       stripeSubscriptionId?: string;
       subscriptionStatus?: string;
+      subscriptionTier?: string;
       trialEndsAt?: Date | null;
       subscriptionEndsAt?: Date | null;
+      monthlyUsageCount?: string;
+      usageResetDate?: Date | null;
     }
   ): Promise<User> {
     const [user] = await db

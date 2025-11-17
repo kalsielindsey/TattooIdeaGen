@@ -25,8 +25,12 @@ export const users = pgTable("users", {
   stripeCustomerId: varchar("stripe_customer_id"),
   stripeSubscriptionId: varchar("stripe_subscription_id"),
   subscriptionStatus: varchar("subscription_status"), // "trial", "active", "past_due", "canceled", "incomplete"
+  subscriptionTier: varchar("subscription_tier").default("pro"), // "basic", "pro", "unlimited"
   trialEndsAt: timestamp("trial_ends_at"),
   subscriptionEndsAt: timestamp("subscription_ends_at"),
+  // Usage tracking for tiered limits
+  monthlyUsageCount: varchar("monthly_usage_count").default("0"),
+  usageResetDate: timestamp("usage_reset_date"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

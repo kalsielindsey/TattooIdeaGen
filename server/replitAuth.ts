@@ -205,3 +205,59 @@ export const hasActiveSubscription: RequestHandler = async (req, res, next) => {
     trialEnded: status === "trial" && user.trialEndsAt && user.trialEndsAt <= now
   });
 };
+
+// Middleware to check if user has remaining usage based on their tier
+export const hasRemainingUsage: RequestHandler = async (req, res, next) => {
+  const sessionUser = req.user as any;
+  
+  if (!req.isAuthenticated() || !sessionUser?.claims?.sub) {
+    return res.status(401).json({ message: "Please log in to continue" });
+  }
+
+  const userId = sessionUser.claims.sub;
+  const user = await storage.getUser(userId);
+
+  if (!user) {
+    return res.status(401).json({ message: "User not found" });
+  }
+
+  // Define tier limits
+  const tierLimits: Record<string, number | null> = {
+    basic: 5,
+    pro: 20,
+    unlimited: null, // null means unlimited
+  };
+
+  const tier = (user.subscriptionTier || 'pro').toLowerCase();
+  const limit = tierLimits[tier];
+
+  // If unlimited tier, allow access
+  if (limit === null) {
+    return next();
+  }
+
+  // Reset usage count if usage reset date has passed
+  const now = new Date();
+  if (user.usageResetDate && user.usageResetDate <= now) {
+    // Usage period has expired, reset the count
+    await storage.updateUserSubscription(userId, {
+      monthlyUsageCount: '0',
+      usageResetDate: undefined, // Will be set on next subscription update
+    });
+    return next();
+  }
+
+  // Check if user has exceeded their limit
+  const currentUsage = parseInt(user.monthlyUsageCount || '0', 10);
+  if (currentUsage >= limit) {
+    return res.status(403).json({ 
+      message: "Monthly design limit reached. Upgrade your plan for more designs.",
+      currentUsage,
+      limit,
+      tier,
+      resetDate: user.usageResetDate,
+    });
+  }
+
+  return next();
+};

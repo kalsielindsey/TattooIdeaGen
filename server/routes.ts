@@ -5,7 +5,7 @@ import Stripe from "stripe";
 import { storage } from "./storage";
 import { users } from "@shared/schema";
 import { analyzeReferenceImages, generateTattooImage, reproduceImageExactly, enhancePrompt } from "./gemini";
-import { setupAuth, isAuthenticated, hasActiveSubscription } from "./replitAuth";
+import { setupAuth, isAuthenticated, hasActiveSubscription, hasRemainingUsage } from "./replitAuth";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
 
@@ -45,7 +45,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Step 1: Generate initial 3 on-skin variations (requires active subscription/trial)
-  app.post("/api/generate-initial", isAuthenticated, hasActiveSubscription, upload.array("referenceImages", 10), async (req: any, res) => {
+  app.post("/api/generate-initial", isAuthenticated, hasActiveSubscription, hasRemainingUsage, upload.array("referenceImages", 10), async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const { prompt } = req.body;
@@ -92,6 +92,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         onSkinOption3,
       });
 
+      // Increment usage count after successful generation
+      const user = await storage.getUser(userId);
+      if (user) {
+        const currentUsage = parseInt(user.monthlyUsageCount || '0', 10);
+        await storage.updateUserSubscription(userId, {
+          monthlyUsageCount: (currentUsage + 1).toString(),
+        });
+      }
+
       res.json(tattooGeneration);
     } catch (error) {
       console.error("Error generating initial variations:", error);
@@ -119,7 +128,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Step 2: Complete generation with print and stencil after user selection (requires active subscription/trial)
+  // Step 2: Complete generation with print and stencil after user selection (requires active subscription/trial, idempotency enforced)
   app.post("/api/complete-generation/:id", isAuthenticated, hasActiveSubscription, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -135,6 +144,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const generation = await storage.getTattooGeneration(id, userId);
       if (!generation) {
         return res.status(404).json({ message: "Generation not found or access denied" });
+      }
+
+      // Idempotency check: prevent re-completion of already completed generations
+      if (generation.printImageUrl || generation.stencilImageUrl || generation.status === 'complete') {
+        return res.status(400).json({ 
+          message: "This design has already been completed. Each design can only be finalized once." 
+        });
       }
 
       console.log(`User selected option ${selectedOption}. Reproducing exact design as print and stencil...`);
@@ -254,6 +270,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/create-checkout-session', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
+      const { tier } = req.body;
+      
+      // Validate tier
+      if (!tier || !['basic', 'pro', 'unlimited'].includes(tier)) {
+        return res.status(400).json({ message: "Invalid tier selected" });
+      }
+
       const user = await storage.getUser(userId);
 
       if (!user) {
@@ -277,6 +300,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      // Define tier pricing
+      const tierPricing = {
+        basic: {
+          name: 'AI Tattoo Design Generator - Basic',
+          description: '5 AI-powered tattoo designs per month with print-ready artwork',
+          price: 999, // $9.99
+        },
+        pro: {
+          name: 'AI Tattoo Design Generator - Pro',
+          description: '20 AI-powered tattoo designs per month with print-ready artwork',
+          price: 1999, // $19.99
+        },
+        unlimited: {
+          name: 'AI Tattoo Design Generator - Unlimited',
+          description: 'Unlimited AI-powered tattoo designs with print-ready artwork',
+          price: 2999, // $29.99
+        },
+      };
+
+      const selectedTier = tierPricing[tier as keyof typeof tierPricing];
+
       // Create checkout session for subscription with 7-day trial
       const session = await stripe.checkout.sessions.create({
         customer: customerId,
@@ -286,18 +330,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
           price_data: {
             currency: 'usd',
             product_data: {
-              name: 'AI Tattoo Design Generator Pro',
-              description: 'Unlimited AI-powered tattoo designs with print-ready artwork',
+              name: selectedTier.name,
+              description: selectedTier.description,
             },
             recurring: {
               interval: 'month',
             },
-            unit_amount: 1999, // $19.99 in cents
+            unit_amount: selectedTier.price,
           },
           quantity: 1,
         }],
         subscription_data: {
           trial_period_days: 7,
+          metadata: {
+            tier: tier,
+          },
         },
         success_url: `${req.protocol}://${req.hostname}?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${req.protocol}://${req.hostname}/pricing`,
@@ -343,10 +390,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           if (user) {
             const periodEnd = (subscription as any).current_period_end;
+            const periodStart = (subscription as any).current_period_start;
+            const tier = (subscription.metadata?.tier || 'pro').toLowerCase(); // Normalize to lowercase
+            
+            // Calculate next usage reset date (end of current billing period)
+            const usageResetDate = periodEnd ? new Date(periodEnd * 1000) : undefined;
+            
             await storage.updateUserSubscription(user.id, {
               stripeSubscriptionId: subscription.id,
               subscriptionStatus: subscription.status,
-              subscriptionEndsAt: periodEnd ? new Date(periodEnd * 1000) : null,
+              subscriptionTier: tier,
+              subscriptionEndsAt: periodEnd ? new Date(periodEnd * 1000) : undefined,
+              usageResetDate,
+              // Reset usage count if this is a new billing period
+              monthlyUsageCount: event.type === 'customer.subscription.updated' ? (user.monthlyUsageCount || '0') : '0',
             });
           }
           break;
@@ -380,7 +437,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Set to past_due for grace period with subscription end date
             await storage.updateUserSubscription(user.id, {
               subscriptionStatus: 'past_due',
-              subscriptionEndsAt: periodEnd ? new Date(periodEnd * 1000) : null,
+              subscriptionEndsAt: periodEnd ? new Date(periodEnd * 1000) : undefined,
             });
           }
           break;

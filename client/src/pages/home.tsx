@@ -484,22 +484,57 @@ export default function Home() {
                       </Button>
                     </>
                   ) : (
-                    <Button
-                      onClick={handleGenerate}
-                      disabled={!prompt.trim() || initialGenerationMutation.isPending}
-                      className="px-12 py-6 text-lg font-bold uppercase tracking-wide shadow-[0_0_30px_rgba(255,20,147,0.5)] hover:shadow-[0_0_40px_rgba(255,20,147,0.7)] transition-all disabled:opacity-50 disabled:shadow-none"
-                      style={{ fontFamily: 'var(--font-serif)' }}
-                      data-testid="button-generate"
-                    >
-                      {initialGenerationMutation.isPending ? (
-                        <>
-                          <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                          Generating Variations...
-                        </>
-                      ) : (
-                        "Generate On-Skin Options"
-                      )}
-                    </Button>
+                    <>
+                      {user && (() => {
+                        const tier = (user.subscriptionTier || 'pro').toLowerCase();
+                        const tierLimits: Record<string, number | null> = {
+                          basic: 5,
+                          pro: 20,
+                          unlimited: null,
+                        };
+                        const limit = tierLimits[tier];
+                        const currentUsage = parseInt(user.monthlyUsageCount || '0', 10);
+                        const remaining = limit ? limit - currentUsage : null;
+
+                        return limit !== null ? (
+                          <p className="text-sm text-muted-foreground mb-3" data-testid="text-usage-count">
+                            {remaining !== null && remaining > 0 ? (
+                              <>
+                                {remaining} of {limit} design{remaining !== 1 ? 's' : ''} remaining this month
+                              </>
+                            ) : remaining === 0 ? (
+                              <span className="text-destructive font-medium">
+                                Monthly limit reached • <a href="/pricing" className="underline hover:text-primary">Upgrade to continue</a>
+                              </span>
+                            ) : (
+                              <>
+                                {currentUsage} of {limit} designs used this month
+                              </>
+                            )}
+                          </p>
+                        ) : (
+                          <p className="text-sm text-muted-foreground mb-3" data-testid="text-unlimited-usage">
+                            Unlimited designs available
+                          </p>
+                        );
+                      })()}
+                      <Button
+                        onClick={handleGenerate}
+                        disabled={!prompt.trim() || initialGenerationMutation.isPending}
+                        className="px-12 py-6 text-lg font-bold uppercase tracking-wide shadow-[0_0_30px_rgba(255,20,147,0.5)] hover:shadow-[0_0_40px_rgba(255,20,147,0.7)] transition-all disabled:opacity-50 disabled:shadow-none"
+                        style={{ fontFamily: 'var(--font-serif)' }}
+                        data-testid="button-generate"
+                      >
+                        {initialGenerationMutation.isPending ? (
+                          <>
+                            <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                            Generating Variations...
+                          </>
+                        ) : (
+                          "Generate On-Skin Options"
+                        )}
+                      </Button>
+                    </>
                   )}
                 </div>
               </>
