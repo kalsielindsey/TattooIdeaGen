@@ -55,9 +55,13 @@ Preferred communication style: Simple, everyday language.
 - gemini-2.0-flash-exp for vision analysis and prompt enhancement
 - gemini-2.0-flash-exp-image-1024-001 for image generation:
   - Step 1: Three on-skin realistic preview variations (1024x1024)
-  - Step 2: Print-ready artwork + stencil template (1024x1024)
+  - Step 2: Exact reproduction of selected design in two formats:
+    - Print-ready: Selected tattoo isolated on white background with full color
+    - Stencil: Black line outline of selected design on white background
+- Vision-based reproduction ensures print/stencil match the chosen on-skin design
 - Base64 data URL format for direct embedding in frontend
 - Parallel image generation within each step for improved performance
+- Note: AI reproductions are very close matches but may have minor variations
 
 **Error Handling:**
 - Centralized error handling middleware
