@@ -103,26 +103,29 @@ Preferred communication style: Simple, everyday language.
 ### Data Storage Solutions
 
 **Current Implementation:**
-- In-memory storage using Map data structures for development/testing
-- Interface-based storage pattern (IStorage) for future database migration
+- PostgreSQL database using Neon serverless driver
+- Interface-based storage pattern (IStorage) with DatabaseStorage implementation
+- Session storage using PostgreSQL-backed sessions via connect-pg-simple
 - Two primary data models:
-  - Users: ID, username, password, stripe_customer_id, stripe_subscription_id, subscription_status, trial_end, subscriptionTier, monthlyUsageCount, usageResetDate
-  - TattooGenerations: ID, userId, prompt, enhancedPrompt, onSkinOption1, onSkinOption2, onSkinOption3, selectedOption, printImageUrl, stencilImageUrl, status, timestamp
+  - Users: ID, email (unique), firstName, lastName, profileImageUrl, stripe fields, subscription management, usage tracking
+  - TattooGenerations: ID, userId, prompt, enhancedPrompt, onSkinOption1-3, selectedOption, printImageUrl, stencilImageUrl, status, timestamp
+  - Sessions: sid (primary key), sess (jsonb), expire (timestamp with index)
 
-**Database Schema (Prepared for PostgreSQL):**
+**Database Schema:**
 - Drizzle ORM with PostgreSQL dialect configuration
-- Schema defined with pgTable for users and tattoo_generations tables
 - UUID primary keys using `gen_random_uuid()`
 - Multi-step status tracking (initial/complete)
 - Timestamp tracking for generation history
 - Subscription and usage tracking fields for tiered pricing
-- Migration support via drizzle-kit
+- Session table for 7-day session persistence
 
-**Planned Migration:**
-- Neon serverless PostgreSQL driver already configured
-- Connection string via DATABASE_URL environment variable
-- Session storage ready for connect-pg-simple integration
-- Schema push command available (`npm run db:push`)
+**Authentication & Sessions:**
+- Replit Auth (OIDC) for passwordless authentication
+- PostgreSQL-backed sessions with 7-day TTL
+- Session-based authentication (not token-based) - sessions remain valid for full 7 days
+- Cookie configuration: secure=true, httpOnly=true, sameSite=lax (dev)/none (prod), proxy=true
+- Critical: `isAuthenticated` middleware trusts session existence, not OIDC token expiration
+- Owner account (kalsietattoos@gmail.com) configured with unlimited tier for testing
 
 ### External Dependencies
 
