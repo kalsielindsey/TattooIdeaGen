@@ -206,22 +206,48 @@ export default function Pricing() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {/* On-skin variation example */}
-                  <div className="bg-muted/30 rounded-lg p-2 border border-border overflow-hidden">
-                    <img 
-                      src={onSkinRoseImage} 
-                      alt="Example of realistic on-skin tattoo variation showing roses on arm"
-                      className="w-full h-auto rounded object-cover"
-                      data-testid="img-onskin-example"
-                    />
+                  {/* 3-variation grid mockup */}
+                  <div className="bg-muted/30 rounded-lg p-3 border border-border">
+                    <div className="grid grid-cols-3 gap-2">
+                      {/* Option 1 */}
+                      <div className="relative aspect-square rounded border-2 border-transparent hover-elevate cursor-pointer">
+                        <img 
+                          src={onSkinRoseImage} 
+                          alt="Variation 1"
+                          className="w-full h-full object-cover rounded"
+                        />
+                      </div>
+                      {/* Option 2 - Selected */}
+                      <div className="relative aspect-square rounded border-2 border-primary hover-elevate cursor-pointer">
+                        <img 
+                          src={onSkinRoseImage} 
+                          alt="Variation 2 - Selected"
+                          className="w-full h-full object-cover rounded"
+                        />
+                        <div className="absolute top-1 right-1 bg-primary rounded-full p-1">
+                          <Check className="h-3 w-3 text-primary-foreground" />
+                        </div>
+                      </div>
+                      {/* Option 3 */}
+                      <div className="relative aspect-square rounded border-2 border-transparent hover-elevate cursor-pointer">
+                        <img 
+                          src={onSkinRoseImage} 
+                          alt="Variation 3"
+                          className="w-full h-full object-cover rounded"
+                        />
+                      </div>
+                    </div>
+                    <p className="text-xs text-center text-muted-foreground mt-3">
+                      Click any variation to select it
+                    </p>
                   </div>
                   <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
                     <CheckCircle2 className="h-4 w-4 text-primary" />
-                    <span>Realistic on-skin preview</span>
+                    <span>3 unique AI variations</span>
                   </div>
                   <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
                     <CheckCircle2 className="h-4 w-4 text-primary" />
-                    <span>High-resolution 1024x1024</span>
+                    <span>Realistic on-skin preview</span>
                   </div>
                 </CardContent>
               </Card>
@@ -249,22 +275,46 @@ export default function Pricing() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {/* Print-ready artwork example */}
-                  <div className="bg-muted/30 rounded-lg p-2 border border-border overflow-hidden">
-                    <img 
-                      src={printRoseImage} 
-                      alt="Example of print-ready tattoo artwork with vibrant colors"
-                      className="w-full h-auto rounded object-cover"
-                      data-testid="img-print-example"
-                    />
+                  {/* Side-by-side print + stencil mockup */}
+                  <div className="bg-muted/30 rounded-lg p-3 border border-border">
+                    <div className="grid grid-cols-2 gap-3">
+                      {/* Print Version */}
+                      <div>
+                        <div className="bg-white rounded p-2 border border-border">
+                          <img 
+                            src={printRoseImage} 
+                            alt="Print-ready color artwork"
+                            className="w-full h-auto rounded object-cover"
+                          />
+                        </div>
+                        <p className="text-xs text-center font-medium text-foreground mt-2">
+                          Print Version
+                        </p>
+                      </div>
+                      {/* Stencil Version */}
+                      <div>
+                        <div className="bg-white rounded p-2 border border-border">
+                          <div className="aspect-square bg-white rounded flex items-center justify-center border-2 border-dashed border-muted-foreground/30">
+                            <div className="text-center p-2">
+                              <div className="text-2xl mb-1">🖊️</div>
+                              <p className="text-xs text-muted-foreground font-medium">Stencil Outline</p>
+                              <p className="text-xs text-muted-foreground/60 mt-1">Black lines on white</p>
+                            </div>
+                          </div>
+                        </div>
+                        <p className="text-xs text-center font-medium text-foreground mt-2">
+                          Stencil Template
+                        </p>
+                      </div>
+                    </div>
                   </div>
                   <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
                     <CheckCircle2 className="h-4 w-4 text-primary" />
-                    <span>Print-ready color artwork</span>
+                    <span>Both formats included</span>
                   </div>
                   <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
                     <CheckCircle2 className="h-4 w-4 text-primary" />
-                    <span>Professional stencil outline</span>
+                    <span>Ready for tattoo artist</span>
                   </div>
                 </CardContent>
               </Card>
