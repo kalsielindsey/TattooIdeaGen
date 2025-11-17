@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import multer from "multer";
 import { storage } from "./storage";
 import { generateTattooRequestSchema } from "@shared/schema";
-import { analyzeReferenceImages, generateTattooImage } from "./gemini";
+import { analyzeReferenceImages, generateTattooImage, reproduceImageExactly } from "./gemini";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -111,16 +111,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Generation not found" });
       }
 
-      console.log(`User selected option ${selectedOption}. Generating print and stencil variations...`);
+      console.log(`User selected option ${selectedOption}. Reproducing exact design as print and stencil...`);
 
-      const enhancedPrompt = generation.enhancedPrompt || generation.prompt;
+      // Get the selected on-skin image to reproduce exactly
+      let selectedImageUrl: string;
+      switch (selectedOption) {
+        case "1":
+          selectedImageUrl = generation.onSkinOption1;
+          break;
+        case "2":
+          selectedImageUrl = generation.onSkinOption2;
+          break;
+        case "3":
+          selectedImageUrl = generation.onSkinOption3;
+          break;
+        default:
+          return res.status(400).json({ message: "Invalid option selected" });
+      }
 
+      // Validate the selected image exists
+      if (!selectedImageUrl || !selectedImageUrl.startsWith("data:")) {
+        console.error("Invalid image data for selected option:", selectedOption);
+        return res.status(500).json({ 
+          message: "Selected image data is invalid. Please try generating again." 
+        });
+      }
+
+      // Reproduce the EXACT selected design in both formats
       const [printImageUrl, stencilImageUrl] = await Promise.all([
-        generateTattooImage(enhancedPrompt, "print"),
-        generateTattooImage(enhancedPrompt, "stencil"),
+        reproduceImageExactly(selectedImageUrl, "print"),
+        reproduceImageExactly(selectedImageUrl, "stencil"),
       ]);
 
-      console.log("Print and stencil variations generated successfully");
+      console.log("Exact reproductions (print and stencil) generated successfully");
 
       const completed = await storage.completeTattooGeneration(
         id,
