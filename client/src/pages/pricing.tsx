@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import inputFormImage from "@assets/IMG_1889_1763410659694.jpg";
 import onSkinRoseImage from "@assets/IMG_1887 2_1763410628757.jpg";
 import printRoseImage from "@assets/IMG_1886_1763410618855.jpg";
 
@@ -143,11 +144,14 @@ export default function Pricing() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {/* Placeholder for screenshot */}
-                  <div className="bg-muted/30 rounded-lg p-4 mb-4 border border-border aspect-[4/3] flex items-center justify-center">
-                    <p className="text-xs text-muted-foreground text-center">
-                      [Your screenshot showing input form]
-                    </p>
+                  {/* Input form screenshot */}
+                  <div className="bg-white rounded-lg p-2 border border-border overflow-hidden shadow-sm">
+                    <img 
+                      src={inputFormImage} 
+                      alt="Example of input form showing drag & drop area, reference images, and Enhance My Prompt button"
+                      className="w-full h-auto rounded object-cover"
+                      data-testid="img-input-form-example"
+                    />
                   </div>
 
                   {/* Enhance My Prompt Callout */}
@@ -159,10 +163,10 @@ export default function Pricing() {
                       </Badge>
                     </div>
                     <p className="text-sm font-semibold mb-2 text-foreground mt-1">
-                      Struggling to find the right words?
+                      See that sparkle button? That's magic.
                     </p>
                     <p className="text-xs text-muted-foreground mb-3">
-                      Our AI-powered "Enhance My Prompt" button transforms simple ideas like <span className="text-foreground font-medium">"cool dragon"</span> into detailed, professional descriptions that perfectly capture your vision.
+                      "Enhance My Prompt" transforms simple ideas like <span className="text-foreground font-medium">"cool dragon"</span> into detailed, professional descriptions that perfectly capture your vision.
                     </p>
                     <div className="flex items-center gap-2 text-xs">
                       <div className="flex-1">
@@ -172,7 +176,7 @@ export default function Pricing() {
                       <ArrowRight className="h-4 w-4 text-primary flex-shrink-0" />
                       <div className="flex-1">
                         <span className="text-muted-foreground">After:</span>
-                        <p className="text-foreground font-medium">"Delicate watercolor cherry blossom..."</p>
+                        <p className="text-foreground font-medium">"Delicate watercolor..."</p>
                       </div>
                     </div>
                   </div>
