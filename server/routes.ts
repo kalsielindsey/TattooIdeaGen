@@ -60,6 +60,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const tattooGeneration = await storage.createTattooGeneration({
         prompt,
+        enhancedPrompt,
         onSkinImageUrl,
         printImageUrl,
         stencilImageUrl,
@@ -68,8 +69,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(tattooGeneration);
     } catch (error) {
       console.error("Error generating tattoo:", error);
-      const message = error instanceof Error ? error.message : "Failed to generate tattoo designs";
-      res.status(500).json({ message });
+      
+      if (error instanceof Error) {
+        if (error.message.includes("API key")) {
+          return res.status(500).json({ 
+            message: "OpenAI API key issue. Please check your API key configuration." 
+          });
+        }
+        if (error.message.includes("quota") || error.message.includes("rate limit")) {
+          return res.status(429).json({ 
+            message: "OpenAI rate limit exceeded. Please try again in a few moments." 
+          });
+        }
+        if (error.message.includes("variation")) {
+          return res.status(500).json({ 
+            message: `Image generation failed: ${error.message}` 
+          });
+        }
+        return res.status(500).json({ message: error.message });
+      }
+      
+      res.status(500).json({ message: "Failed to generate tattoo designs. Please try again." });
     }
   });
 

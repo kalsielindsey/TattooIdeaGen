@@ -20,6 +20,7 @@ export type User = typeof users.$inferSelect;
 export const tattooGenerations = pgTable("tattoo_generations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   prompt: text("prompt").notNull(),
+  enhancedPrompt: text("enhanced_prompt"),
   onSkinImageUrl: text("on_skin_image_url").notNull(),
   printImageUrl: text("print_image_url").notNull(),
   stencilImageUrl: text("stencil_image_url").notNull(),

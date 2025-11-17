@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { apiFormDataRequest } from "@/lib/queryClient";
 import type { TattooGeneration } from "@shared/schema";
 
 interface GeneratedImages {
@@ -23,23 +23,14 @@ export default function Home() {
   const { toast } = useToast();
 
   const generateMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async ({ currentPrompt, currentFiles }: { currentPrompt: string; currentFiles: File[] }) => {
       const formData = new FormData();
-      formData.append("prompt", prompt);
-      referenceFiles.forEach((file) => {
+      formData.append("prompt", currentPrompt);
+      currentFiles.forEach((file) => {
         formData.append("referenceImages", file);
       });
 
-      const response = await fetch("/api/generate-tattoo", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to generate tattoo designs");
-      }
-
+      const response = await apiFormDataRequest("POST", "/api/generate-tattoo", formData);
       return response.json() as Promise<TattooGeneration>;
     },
     onSuccess: (data) => {
@@ -91,17 +82,18 @@ export default function Home() {
   };
 
   const addFiles = (files: File[]) => {
-    const newFiles = [...referenceFiles, ...files];
-    setReferenceFiles(newFiles);
-
+    setReferenceFiles((prevFiles) => [...prevFiles, ...files]);
+    
     const newUrls = files.map((file) => URL.createObjectURL(file));
-    setPreviewUrls([...previewUrls, ...newUrls]);
+    setPreviewUrls((prevUrls) => [...prevUrls, ...newUrls]);
   };
 
   const removeFile = (index: number) => {
-    URL.revokeObjectURL(previewUrls[index]);
-    setReferenceFiles(referenceFiles.filter((_, i) => i !== index));
-    setPreviewUrls(previewUrls.filter((_, i) => i !== index));
+    setPreviewUrls((prevUrls) => {
+      URL.revokeObjectURL(prevUrls[index]);
+      return prevUrls.filter((_, i) => i !== index);
+    });
+    setReferenceFiles((prevFiles) => prevFiles.filter((_, i) => i !== index));
   };
 
   const handleGenerate = () => {
@@ -113,7 +105,18 @@ export default function Home() {
       });
       return;
     }
-    generateMutation.mutate();
+    if (prompt.trim().length < 10) {
+      toast({
+        title: "Prompt Too Short",
+        description: "Please provide a more detailed description (at least 10 characters).",
+        variant: "destructive",
+      });
+      return;
+    }
+    generateMutation.mutate({ 
+      currentPrompt: prompt.trim(), 
+      currentFiles: referenceFiles 
+    });
   };
 
   const downloadImage = async (url: string, filename: string) => {
@@ -311,7 +314,11 @@ export default function Home() {
                       </div>
                       <div className="absolute bottom-0 left-0 right-0 bg-black/80 backdrop-blur-md p-4 flex items-center justify-between">
                         <div>
-                          <p className="text-xs uppercase tracking-wide font-semibold" style={{ fontFamily: 'var(--font-serif)' }}>
+                          <p 
+                            className="text-xs uppercase tracking-wide font-semibold" 
+                            style={{ fontFamily: 'var(--font-serif)' }}
+                            data-testid={`label-variation-${index}`}
+                          >
                             {item.title}
                           </p>
                         </div>
@@ -320,6 +327,7 @@ export default function Home() {
                           variant="ghost"
                           onClick={() => downloadImage(item.url, item.filename)}
                           className="hover:text-primary transition-colors"
+                          aria-label={`Download ${item.title}`}
                           data-testid={`button-download-${index}`}
                         >
                           <Download className="w-5 h-5" />
