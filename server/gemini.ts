@@ -9,6 +9,34 @@ const ai = new GoogleGenAI({
   },
 });
 
+export async function enhancePrompt(userPrompt: string): Promise<string> {
+  try {
+    const enhancementInstruction = `You are a professional tattoo artist consultant. A client has provided this initial concept:
+
+"${userPrompt}"
+
+Rewrite and enhance this description to be more detailed and optimized for AI tattoo design generation. Include:
+- Specific style details (traditional, neo-traditional, minimalist, geometric, watercolor, etc.)
+- Technical elements (line weight, shading style, color palette)
+- Composition and placement suggestions
+- Symbolism and meaning (if implied)
+- Size and scale considerations
+
+Keep the client's original vision but make it more precise and comprehensive. Write in a clear, descriptive paragraph format. Do not ask questions - make reasonable assumptions based on the original concept.`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: [{ role: "user", parts: [{ text: enhancementInstruction }] }],
+    });
+
+    const enhancedText = response.text?.trim();
+    return enhancedText && enhancedText.length > 0 ? enhancedText : userPrompt;
+  } catch (error) {
+    console.error("Error enhancing prompt:", error);
+    return userPrompt;
+  }
+}
+
 export async function analyzeReferenceImages(
   prompt: string,
   base64Images: string[]
