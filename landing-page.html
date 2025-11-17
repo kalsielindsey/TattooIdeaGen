@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Tattoo Design Generator - Choose Your Perfect Plan</title>
+    <meta name="description" content="Transform your tattoo ideas into reality with AI-powered design generation. Choose from 3 variations, get print-ready artwork and stencils. 7-day free trial, no credit card required.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CSS Variables for Dark Theme */
+        :root {
+            --background: hsl(0, 0%, 7%);
+            --foreground: hsl(0, 0%, 95%);
+            --card: hsl(0, 0%, 9%);
+            --card-border: hsl(0, 0%, 12%);
+            --border: hsl(0, 0%, 18%);
+            --primary: hsl(330, 100%, 60%);
+            --primary-foreground: hsl(330, 15%, 98%);
+            --muted-foreground: hsl(0, 0%, 65%);
+            --accent: hsl(330, 8%, 17%);
+            --font-serif: 'Lora', serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-serif);
+            background: linear-gradient(to bottom right, var(--background), var(--background), hsl(330, 8%, 8%));
+            color: var(--foreground);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 5rem 1.5rem;
+        }
+
+        /* Header Section */
+        .header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .header h1 {
+            font-size: clamp(2.5rem, 5vw, 3.5rem);
+            font-weight: 900;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, var(--foreground), var(--primary), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.25rem;
+            color: var(--muted-foreground);
+            max-width: 42rem;
+            margin: 0 auto;
+        }
+
+        /* How It Works Section */
+        .how-it-works {
+            margin-bottom: 5rem;
+        }
+
+        .how-it-works-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .how-it-works-header h2 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin-bottom: 0.75rem;
+        }
+
+        .how-it-works-header p {
+            font-size: 1.125rem;
+            color: var(--muted-foreground);
+        }
+
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            max-width: 1152px;
+            margin: 0 auto 3rem;
+        }
+
+        @media (min-width: 768px) {
+            .steps {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 1.5rem;
+            }
+        }
+
+        .step {
+            position: relative;
+        }
+
+        .step-number {
+            position: absolute;
+            top: -1.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 3rem;
+            height: 3rem;
+            border-radius: 50%;
+            background: var(--primary);
+            color: var(--primary-foreground);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.25rem;
+            z-index: 10;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 0.5rem;
+            padding-top: 2.5rem;
+            height: 100%;
+            transition: transform 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+        }
+
+        .card-header {
+            text-align: center;
+            padding: 0 1.5rem 1rem;
+        }
+
+        .icon {
+            width: 2.5rem;
+            height: 2.5rem;
+            color: var(--primary);
+            margin: 0 auto 0.75rem;
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .card-description {
+            color: var(--muted-foreground);
+            font-size: 1rem;
+        }
+
+        .card-content {
+            padding: 0 1.5rem 1.5rem;
+        }
+
+        .screenshot {
+            background: white;
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .screenshot img {
+            width: 100%;
+            height: auto;
+            border-radius: 0.25rem;
+            display: block;
+        }
+
+        .pro-tip {
+            position: relative;
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            border: 2px solid hsl(330, 100%, 60%, 0.3);
+            background: hsl(330, 100%, 60%, 0.05);
+        }
+
+        .badge {
+            position: absolute;
+            top: -0.75rem;
+            left: 1rem;
+            background: var(--primary);
+            color: var(--primary-foreground);
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .pro-tip p {
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+            margin-top: 0.25rem;
+        }
+
+        .pro-tip .small {
+            font-size: 0.75rem;
+            color: var(--muted-foreground);
+        }
+
+        .feature-list {
+            margin-top: 1rem;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+            color: var(--muted-foreground);
+        }
+
+        .checkmark {
+            width: 1rem;
+            height: 1rem;
+            color: var(--primary);
+            flex-shrink: 0;
+        }
+
+        /* Trust Badges */
+        .trust-badges {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            max-width: 896px;
+            margin: 0 auto;
+        }
+
+        .trust-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            background: hsl(0, 0%, 9%, 0.5);
+            border: 1px solid hsl(0, 0%, 18%, 0.5);
+        }
+
+        .trust-badge span {
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        /* Pricing Cards */
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        @media (min-width: 768px) {
+            .pricing-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .pricing-card {
+            position: relative;
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 0.5rem;
+            transition: transform 0.2s;
+        }
+
+        .pricing-card.popular {
+            border-color: var(--primary);
+            box-shadow: 0 25px 50px -12px hsl(330, 100%, 60%, 0.1);
+            transform: scale(1.05);
+        }
+
+        .pricing-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .pricing-card.popular:hover {
+            transform: scale(1.05) translateY(-4px);
+        }
+
+        .popular-badge {
+            position: absolute;
+            top: -1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--primary);
+            color: var(--primary-foreground);
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.25rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .pricing-header {
+            text-align: center;
+            padding: 2rem 1.5rem;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .pricing-icon {
+            width: 3rem;
+            height: 3rem;
+            margin: 0 auto 1rem;
+        }
+
+        .pricing-card.popular .pricing-icon {
+            color: var(--primary);
+        }
+
+        .pricing-title {
+            font-size: 1.875rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .pricing-description {
+            color: var(--muted-foreground);
+            margin-bottom: 1.5rem;
+        }
+
+        .price {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .price-amount {
+            font-size: 2.5rem;
+            font-weight: 900;
+        }
+
+        .price-period {
+            color: var(--muted-foreground);
+        }
+
+        .trial-text {
+            font-size: 0.875rem;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .pricing-features {
+            padding: 1.5rem;
+        }
+
+        .feature {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .feature svg {
+            width: 1.25rem;
+            height: 1.25rem;
+            color: var(--primary);
+            flex-shrink: 0;
+            margin-top: 0.125rem;
+        }
+
+        .feature span {
+            font-size: 0.875rem;
+        }
+
+        .pricing-footer {
+            padding: 0 1.5rem 1.5rem;
+        }
+
+        .cta-button {
+            width: 100%;
+            padding: 0.875rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 0.5rem;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: var(--font-serif);
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .cta-button.primary {
+            background: var(--primary);
+            color: var(--primary-foreground);
+            border-color: var(--primary);
+        }
+
+        .cta-button.primary:hover {
+            background: hsl(330, 100%, 55%);
+            box-shadow: 0 20px 40px hsl(330, 100%, 60%, 0.3);
+        }
+
+        .cta-button.outline {
+            background: transparent;
+            color: var(--foreground);
+            border-color: var(--border);
+        }
+
+        .cta-button.outline:hover {
+            background: hsl(0, 0%, 12%);
+        }
+
+        /* Footer Section */
+        .footer-text {
+            text-align: center;
+            margin-top: 3rem;
+            font-size: 0.875rem;
+            color: var(--muted-foreground);
+        }
+
+        .footer-text p {
+            margin-bottom: 0.5rem;
+        }
+
+        /* Arrow connectors for desktop */
+        @media (min-width: 768px) {
+            .step:not(:last-child)::after {
+                content: '→';
+                position: absolute;
+                top: 50%;
+                right: -1.5rem;
+                transform: translateY(-50%);
+                font-size: 2rem;
+                color: var(--primary);
+                z-index: 20;
+            }
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 767px) {
+            .container {
+                padding: 2rem 1rem;
+            }
+
+            .pricing-card.popular {
+                transform: none;
+            }
+
+            .pricing-card.popular:hover {
+                transform: translateY(-4px);
+            }
+        }
+
+        /* SVG Icons */
+        .svg-icon {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>Choose Your Perfect Plan</h1>
+            <p>All plans include a 7-day free trial. No credit card required upfront.</p>
+        </div>
+
+        <!-- How It Works Section -->
+        <div class="how-it-works">
+            <div class="how-it-works-header">
+                <h2>See How It Works</h2>
+                <p>From idea to print-ready artwork in 3 simple steps</p>
+            </div>
+
+            <div class="steps">
+                <!-- Step 1 -->
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="card">
+                        <div class="card-header">
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                            <h3 class="card-title">Describe Your Vision</h3>
+                            <p class="card-description">Upload reference images or write your idea</p>
+                        </div>
+                        <div class="card-content">
+                            <div class="screenshot">
+                                <!-- REPLACE WITH YOUR ACTUAL IMAGE -->
+                                <img src="step1-screenshot.jpg" alt="Input form with drag & drop area and prompt enhancement" onerror="this.parentElement.innerHTML='<div style=\'padding:4rem;text-align:center;color:#999;\'>Upload: step1-screenshot.jpg</div>'">
+                            </div>
+
+                            <div class="pro-tip">
+                                <span class="badge">✨ Pro Tip</span>
+                                <p style="font-weight: 600; margin-top: 1rem;">See that sparkle button? That's magic.</p>
+                                <p class="small">"Enhance My Prompt" transforms simple ideas like <strong>"cool dragon"</strong> into detailed, professional descriptions that perfectly capture your vision.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="card">
+                        <div class="card-header">
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 11l3 3L22 4"/>
+                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                            </svg>
+                            <h3 class="card-title">Choose Your Favorite</h3>
+                            <p class="card-description">Select from 3 AI-generated on-skin variations</p>
+                        </div>
+                        <div class="card-content">
+                            <div class="screenshot">
+                                <!-- REPLACE WITH YOUR ACTUAL IMAGE -->
+                                <img src="step2-screenshot.jpg" alt="Three on-skin variation options" onerror="this.parentElement.innerHTML='<div style=\'padding:4rem;text-align:center;color:#999;\'>Upload: step2-screenshot.jpg</div>'">
+                            </div>
+
+                            <div class="feature-list">
+                                <div class="feature-item">
+                                    <svg class="checkmark svg-icon" viewBox="0 0 24 24">
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                        <polyline points="22 4 12 14.01 9 11.01"/>
+                                    </svg>
+                                    <span>3 unique AI variations</span>
+                                </div>
+                                <div class="feature-item">
+                                    <svg class="checkmark svg-icon" viewBox="0 0 24 24">
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                        <polyline points="22 4 12 14.01 9 11.01"/>
+                                    </svg>
+                                    <span>Realistic on-skin preview</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="card">
+                        <div class="card-header">
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            <h3 class="card-title">Download & Print</h3>
+                            <p class="card-description">Get print-ready artwork + stencil template</p>
+                        </div>
+                        <div class="card-content">
+                            <div class="screenshot">
+                                <!-- REPLACE WITH YOUR ACTUAL IMAGE -->
+                                <img src="step3-screenshot.jpg" alt="Final result with print and stencil versions" onerror="this.parentElement.innerHTML='<div style=\'padding:4rem;text-align:center;color:#999;\'>Upload: step3-screenshot.jpg</div>'">
+                            </div>
+
+                            <div class="feature-list">
+                                <div class="feature-item">
+                                    <svg class="checkmark svg-icon" viewBox="0 0 24 24">
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                        <polyline points="22 4 12 14.01 9 11.01"/>
+                                    </svg>
+                                    <span>Both formats included</span>
+                                </div>
+                                <div class="feature-item">
+                                    <svg class="checkmark svg-icon" viewBox="0 0 24 24">
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                        <polyline points="22 4 12 14.01 9 11.01"/>
+                                    </svg>
+                                    <span>Ready for tattoo artist</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trust Badges -->
+            <div class="trust-badges">
+                <div class="trust-badge">
+                    <svg class="checkmark svg-icon" viewBox="0 0 24 24" style="width: 1.25rem; height: 1.25rem;">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                    <span>7-day free trial</span>
+                </div>
+                <div class="trust-badge">
+                    <svg class="checkmark svg-icon" viewBox="0 0 24 24" style="width: 1.25rem; height: 1.25rem;">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                    <span>No credit card required</span>
+                </div>
+                <div class="trust-badge">
+                    <svg class="checkmark svg-icon" viewBox="0 0 24 24" style="width: 1.25rem; height: 1.25rem;">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                    <span>Cancel anytime</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pricing Cards -->
+        <div class="pricing-grid">
+            <!-- Basic Plan -->
+            <div class="pricing-card">
+                <div class="pricing-header">
+                    <svg class="pricing-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2a10 10 0 0 0 0 20c1.38 0 2.74-.28 4-.84"/>
+                        <path d="M12 2a10 10 0 0 1 0 20"/>
+                        <path d="M12 12l4 4"/>
+                        <path d="M12 8v8"/>
+                    </svg>
+                    <h3 class="pricing-title">Basic</h3>
+                    <p class="pricing-description">Perfect for exploring tattoo ideas</p>
+                    <div class="price">
+                        <span class="price-amount">$9.99</span>
+                        <span class="price-period">/month</span>
+                    </div>
+                    <p class="trial-text">7-day free trial</p>
+                </div>
+                <div class="pricing-features">
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>5 tattoo designs per month</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>3 on-skin variations per design</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>Print-ready artwork downloads</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>Professional stencil templates</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>Reference image analysis</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>AI-powered prompt enhancement</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>High-resolution outputs (1024x1024)</span>
+                    </div>
+                </div>
+                <div class="pricing-footer">
+                    <!-- REPLACE YOUR_APP_URL with your actual Replit app URL -->
+                    <a href="YOUR_APP_URL/pricing" class="cta-button outline">Start Free Trial</a>
+                </div>
+            </div>
+
+            <!-- Pro Plan (Most Popular) -->
+            <div class="pricing-card popular">
+                <span class="popular-badge">Most Popular</span>
+                <div class="pricing-header">
+                    <svg class="pricing-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                    </svg>
+                    <h3 class="pricing-title">Pro</h3>
+                    <p class="pricing-description">Most popular for serious designers</p>
+                    <div class="price">
+                        <span class="price-amount">$19.99</span>
+                        <span class="price-period">/month</span>
+                    </div>
+                    <p class="trial-text">7-day free trial</p>
+                </div>
+                <div class="pricing-features">
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>20 tattoo designs per month</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>3 on-skin variations per design</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>Print-ready artwork downloads</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>Professional stencil templates</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>Reference image analysis</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>AI-powered prompt enhancement</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>High-resolution outputs (1024x1024)</span>
+                    </div>
+                </div>
+                <div class="pricing-footer">
+                    <!-- REPLACE YOUR_APP_URL with your actual Replit app URL -->
+                    <a href="YOUR_APP_URL/pricing" class="cta-button primary">Start Free Trial</a>
+                </div>
+            </div>
+
+            <!-- Unlimited Plan -->
+            <div class="pricing-card">
+                <div class="pricing-header">
+                    <svg class="pricing-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                    </svg>
+                    <h3 class="pricing-title">Unlimited</h3>
+                    <p class="pricing-description">For unlimited creative freedom</p>
+                    <div class="price">
+                        <span class="price-amount">$29.99</span>
+                        <span class="price-period">/month</span>
+                    </div>
+                    <p class="trial-text">7-day free trial</p>
+                </div>
+                <div class="pricing-features">
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>Unlimited tattoo designs</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>3 on-skin variations per design</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>Print-ready artwork downloads</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>Professional stencil templates</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>Reference image analysis</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>AI-powered prompt enhancement</span>
+                    </div>
+                    <div class="feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>High-resolution outputs (1024x1024)</span>
+                    </div>
+                </div>
+                <div class="pricing-footer">
+                    <!-- REPLACE YOUR_APP_URL with your actual Replit app URL -->
+                    <a href="YOUR_APP_URL/pricing" class="cta-button outline">Start Free Trial</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Text -->
+        <div class="footer-text">
+            <p>Secure payment processing by Stripe</p>
+            <p>Cancel your subscription anytime from your account page</p>
+            <p>Your free trial starts today. You won't be charged until day 8.</p>
+        </div>
+    </div>
+</body>
+</html>
