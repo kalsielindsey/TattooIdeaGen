@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { Upload, Loader2, Download, X, ImagePlus, Check } from "lucide-react";
+import { Upload, Loader2, Download, X, ImagePlus, Check, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
@@ -7,6 +7,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useMutation } from "@tanstack/react-query";
 import { apiFormDataRequest, apiRequest } from "@/lib/queryClient";
 import type { TattooGeneration } from "@shared/schema";
+import { AppHeader } from "@/components/AppHeader";
+import { useAuth } from "@/hooks/useAuth";
+import { isUnauthorizedError, isForbiddenError } from "@/lib/authUtils";
 
 export default function Home() {
   const [prompt, setPrompt] = useState("");
@@ -20,6 +23,7 @@ export default function Home() {
   const [finalResult, setFinalResult] = useState<TattooGeneration | null>(null);
   
   const { toast } = useToast();
+  const { user, isLoading: isAuthLoading, isAuthenticated } = useAuth();
 
   // Step 1: Generate initial 3 on-skin variations
   const initialGenerationMutation = useMutation({
@@ -41,6 +45,24 @@ export default function Home() {
       });
     },
     onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Please Log In",
+          description: "You need to be logged in to generate designs.",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 2000);
+        return;
+      }
+      if (isForbiddenError(error)) {
+        toast({
+          title: "Subscription Required",
+          description: "Please subscribe to generate tattoo designs.",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/pricing", 2000);
+        return;
+      }
       toast({
         title: "Generation Failed",
         description: error.message,
@@ -67,6 +89,24 @@ export default function Home() {
     onError: (error: Error) => {
       // Clear selection so user can retry
       setSelectedOption(null);
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Please Log In",
+          description: "You need to be logged in to complete generation.",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 2000);
+        return;
+      }
+      if (isForbiddenError(error)) {
+        toast({
+          title: "Subscription Required",
+          description: "Please subscribe to complete tattoo designs.",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/pricing", 2000);
+        return;
+      }
       toast({
         title: "Completion Failed",
         description: `${error.message}. Please select an option again to retry.`,
@@ -224,26 +264,33 @@ export default function Home() {
     setPreviewUrls([]);
   };
 
+  // Check if user has active access (subscription or trial)
+  const hasActiveAccess = user && (
+    user.subscriptionStatus === "active" ||
+    user.subscriptionStatus === "past_due" ||
+    (user.subscriptionStatus === "trial" && user.trialEndsAt && new Date(user.trialEndsAt) > new Date())
+  );
+
   return (
     <div className="min-h-screen bg-background">
+      <AppHeader />
+      
       <div className="relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-transparent pointer-events-none" />
         
         <div className="relative">
-          <header className="border-b border-border/40">
-            <div className="max-w-7xl mx-auto px-6 py-8">
-              <div className="text-center">
-                <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-4" style={{ fontFamily: 'var(--font-serif)' }}>
-                  AI Tattoo Design Generator
-                </h1>
-                <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                  {!initialGeneration && "Upload references, describe your vision, choose your favorite"}
-                  {initialGeneration && !finalResult && "Select your favorite on-skin design"}
-                  {finalResult && "Download your complete tattoo design set"}
-                </p>
-              </div>
+          <div className="max-w-7xl mx-auto px-6 py-8">
+            <div className="text-center">
+              <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-4" style={{ fontFamily: 'var(--font-serif)' }} data-testid="heading-main">
+                AI Tattoo Design Generator
+              </h1>
+              <p className="text-lg text-muted-foreground max-w-2xl mx-auto" data-testid="text-subtitle">
+                {!initialGeneration && "Upload references, describe your vision, choose your favorite"}
+                {initialGeneration && !finalResult && "Select your favorite on-skin design"}
+                {finalResult && "Download your complete tattoo design set"}
+              </p>
             </div>
-          </header>
+          </div>
 
           <main className="max-w-6xl mx-auto px-6 py-12">
             {/* How It Works Section - Only show if no generation started */}
@@ -389,23 +436,55 @@ export default function Home() {
                   </div>
                 </div>
 
-                <div className="flex justify-center mb-16">
-                  <Button
-                    onClick={handleGenerate}
-                    disabled={!prompt.trim() || initialGenerationMutation.isPending}
-                    className="px-12 py-6 text-lg font-bold uppercase tracking-wide shadow-[0_0_30px_rgba(255,20,147,0.5)] hover:shadow-[0_0_40px_rgba(255,20,147,0.7)] transition-all disabled:opacity-50 disabled:shadow-none"
-                    style={{ fontFamily: 'var(--font-serif)' }}
-                    data-testid="button-generate"
-                  >
-                    {initialGenerationMutation.isPending ? (
-                      <>
-                        <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                        Generating Variations...
-                      </>
-                    ) : (
-                      "Generate On-Skin Options"
-                    )}
-                  </Button>
+                <div className="flex flex-col items-center gap-4 mb-16">
+                  {!isAuthenticated ? (
+                    <>
+                      <p className="text-sm text-muted-foreground flex items-center gap-2" data-testid="text-login-required">
+                        <Lock className="h-4 w-4" />
+                        Please log in to generate designs
+                      </p>
+                      <Button
+                        onClick={() => window.location.href = "/api/login"}
+                        className="px-12 py-6 text-lg font-bold uppercase tracking-wide"
+                        style={{ fontFamily: 'var(--font-serif)' }}
+                        data-testid="button-login-to-generate"
+                      >
+                        Log In to Generate
+                      </Button>
+                    </>
+                  ) : !hasActiveAccess ? (
+                    <>
+                      <p className="text-sm text-muted-foreground flex items-center gap-2" data-testid="text-subscription-required">
+                        <Lock className="h-4 w-4" />
+                        Subscription required to generate designs
+                      </p>
+                      <Button
+                        onClick={() => window.location.href = "/pricing"}
+                        className="px-12 py-6 text-lg font-bold uppercase tracking-wide"
+                        style={{ fontFamily: 'var(--font-serif)' }}
+                        data-testid="button-subscribe-to-generate"
+                      >
+                        Start Free Trial
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      onClick={handleGenerate}
+                      disabled={!prompt.trim() || initialGenerationMutation.isPending}
+                      className="px-12 py-6 text-lg font-bold uppercase tracking-wide shadow-[0_0_30px_rgba(255,20,147,0.5)] hover:shadow-[0_0_40px_rgba(255,20,147,0.7)] transition-all disabled:opacity-50 disabled:shadow-none"
+                      style={{ fontFamily: 'var(--font-serif)' }}
+                      data-testid="button-generate"
+                    >
+                      {initialGenerationMutation.isPending ? (
+                        <>
+                          <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                          Generating Variations...
+                        </>
+                      ) : (
+                        "Generate On-Skin Options"
+                      )}
+                    </Button>
+                  )}
                 </div>
               </>
             )}

@@ -1,0 +1,201 @@
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from "@/hooks/useAuth";
+import { Loader2, Crown, Calendar, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import { format } from "date-fns";
+
+export default function Account() {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" data-testid="loading-spinner" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4">
+        <Card className="max-w-md w-full">
+          <CardHeader>
+            <CardTitle>Not Logged In</CardTitle>
+            <CardDescription>Please log in to view your account.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button 
+              className="w-full" 
+              onClick={() => window.location.href = "/api/login"}
+              data-testid="button-login"
+            >
+              Log In
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const getStatusDisplay = () => {
+    const now = new Date();
+    const trialEndsAt = user.trialEndsAt ? new Date(user.trialEndsAt) : null;
+    const subscriptionEndsAt = user.subscriptionEndsAt ? new Date(user.subscriptionEndsAt) : null;
+
+    switch (user.subscriptionStatus) {
+      case "active":
+        return {
+          icon: <CheckCircle2 className="h-6 w-6 text-green-500" data-testid="icon-status-active" />,
+          label: "Active Subscription",
+          description: subscriptionEndsAt 
+            ? `Your subscription renews on ${format(subscriptionEndsAt, "MMMM d, yyyy")}`
+            : "Your subscription is active",
+          variant: "default" as const,
+        };
+      
+      case "trial":
+        if (trialEndsAt && trialEndsAt > now) {
+          return {
+            icon: <Crown className="h-6 w-6 text-primary" data-testid="icon-status-trial" />,
+            label: "Free Trial Active",
+            description: `Your trial ends on ${format(trialEndsAt, "MMMM d, yyyy")}. Subscribe before then to continue access.`,
+            variant: "default" as const,
+          };
+        } else {
+          return {
+            icon: <XCircle className="h-6 w-6 text-destructive" data-testid="icon-status-trial-expired" />,
+            label: "Trial Expired",
+            description: "Your free trial has ended. Subscribe to continue using the app.",
+            variant: "destructive" as const,
+          };
+        }
+      
+      case "past_due":
+        return {
+          icon: <AlertCircle className="h-6 w-6 text-yellow-500" data-testid="icon-status-past-due" />,
+          label: "Payment Failed",
+          description: "Your recent payment failed. Please update your payment method to continue service.",
+          variant: "default" as const,
+        };
+      
+      case "canceled":
+        return {
+          icon: <XCircle className="h-6 w-6 text-muted-foreground" data-testid="icon-status-canceled" />,
+          label: "Subscription Canceled",
+          description: subscriptionEndsAt 
+            ? `Access until ${format(subscriptionEndsAt, "MMMM d, yyyy")}`
+            : "Your subscription has been canceled",
+          variant: "destructive" as const,
+        };
+      
+      default:
+        return {
+          icon: <XCircle className="h-6 w-6 text-muted-foreground" data-testid="icon-status-inactive" />,
+          label: "No Active Subscription",
+          description: "Subscribe to access all features",
+          variant: "destructive" as const,
+        };
+    }
+  };
+
+  const status = getStatusDisplay();
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5 py-20 px-4">
+      <div className="max-w-3xl mx-auto space-y-6">
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-black mb-2" data-testid="heading-account">Account Settings</h1>
+          <p className="text-muted-foreground" data-testid="text-email">{user.email}</p>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-3">
+              {status.icon}
+              <div>
+                <CardTitle data-testid="text-subscription-status">{status.label}</CardTitle>
+                <CardDescription data-testid="text-subscription-description">{status.description}</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {user.subscriptionStatus === "trial" && user.trialEndsAt && new Date(user.trialEndsAt) <= new Date() && (
+              <Button 
+                className="w-full" 
+                size="lg"
+                onClick={() => window.location.href = "/pricing"}
+                data-testid="button-subscribe"
+              >
+                Subscribe Now
+              </Button>
+            )}
+            
+            {user.subscriptionStatus === "past_due" && (
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground" data-testid="text-grace-period-info">
+                  Your account is in a grace period. Update your payment method in Stripe to restore full access.
+                </p>
+                <Button 
+                  variant="outline" 
+                  className="w-full"
+                  onClick={() => window.open("https://billing.stripe.com/p/login/test_placeholder", "_blank")}
+                  data-testid="button-update-payment"
+                >
+                  Update Payment Method
+                </Button>
+              </div>
+            )}
+
+            {!["active", "past_due"].includes(user.subscriptionStatus || "") && (
+              <Button 
+                className="w-full" 
+                onClick={() => window.location.href = "/pricing"}
+                data-testid="button-view-pricing"
+              >
+                View Pricing
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Profile Information</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm text-muted-foreground">First Name</p>
+                <p className="font-medium" data-testid="text-first-name">{user.firstName || "Not provided"}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Last Name</p>
+                <p className="font-medium" data-testid="text-last-name">{user.lastName || "Not provided"}</p>
+              </div>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Email</p>
+              <p className="font-medium" data-testid="text-profile-email">{user.email}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Account Actions</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Button 
+              variant="outline" 
+              className="w-full"
+              onClick={() => window.location.href = "/api/logout"}
+              data-testid="button-logout"
+            >
+              Log Out
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
