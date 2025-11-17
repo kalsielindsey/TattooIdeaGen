@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Check, Loader2, Sparkles, Zap, Infinity } from "lucide-react";
+import { Check, Loader2, Sparkles, Zap, Infinity, ArrowRight, Upload, MousePointer2, Download, CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -110,6 +110,170 @@ export default function Pricing() {
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
             All plans include a 7-day free trial. No credit card required upfront.
           </p>
+        </div>
+
+        {/* How It Works Section */}
+        <div className="mb-20">
+          <div className="text-center mb-12">
+            <h2 className="text-4xl font-black mb-3 text-foreground">
+              See How It Works
+            </h2>
+            <p className="text-lg text-muted-foreground">
+              From idea to print-ready artwork in 3 simple steps
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8 md:gap-6 max-w-6xl mx-auto mb-12">
+            {/* Step 1: Describe Your Vision */}
+            <div className="relative" data-testid="step-describe">
+              <div className="absolute -top-6 left-1/2 -translate-x-1/2 z-10">
+                <div className="flex items-center justify-center w-12 h-12 rounded-full bg-primary text-primary-foreground font-black text-xl">
+                  1
+                </div>
+              </div>
+              
+              <Card className="pt-10 hover-elevate">
+                <CardHeader className="text-center pb-4">
+                  <Upload className="h-10 w-10 text-primary mx-auto mb-3" />
+                  <CardTitle className="text-2xl">Describe Your Vision</CardTitle>
+                  <CardDescription className="text-base">
+                    Upload reference images or write your idea
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {/* Placeholder for screenshot */}
+                  <div className="bg-muted/30 rounded-lg p-4 mb-4 border border-border aspect-[4/3] flex items-center justify-center">
+                    <p className="text-xs text-muted-foreground text-center">
+                      [Your screenshot showing input form]
+                    </p>
+                  </div>
+
+                  {/* Enhance My Prompt Callout */}
+                  <div className="relative mt-6 p-4 rounded-lg border-2 border-primary/30 bg-primary/5">
+                    <div className="absolute -top-3 left-4">
+                      <Badge className="bg-primary text-primary-foreground shadow-lg">
+                        <Sparkles className="h-3 w-3 mr-1" />
+                        Pro Tip
+                      </Badge>
+                    </div>
+                    <p className="text-sm font-semibold mb-2 text-foreground mt-1">
+                      Struggling to find the right words?
+                    </p>
+                    <p className="text-xs text-muted-foreground mb-3">
+                      Our AI-powered "Enhance My Prompt" button transforms simple ideas like <span className="text-foreground font-medium">"cool dragon"</span> into detailed, professional descriptions that perfectly capture your vision.
+                    </p>
+                    <div className="flex items-center gap-2 text-xs">
+                      <div className="flex-1">
+                        <span className="text-muted-foreground">Before:</span>
+                        <p className="text-foreground font-medium">"small flower"</p>
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-primary flex-shrink-0" />
+                      <div className="flex-1">
+                        <span className="text-muted-foreground">After:</span>
+                        <p className="text-foreground font-medium">"Delicate watercolor cherry blossom..."</p>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Arrow connector for desktop */}
+              <div className="hidden md:block absolute top-1/2 -right-8 -translate-y-1/2 z-20">
+                <ArrowRight className="h-8 w-8 text-primary" />
+              </div>
+            </div>
+
+            {/* Step 2: Choose Your Favorite */}
+            <div className="relative" data-testid="step-choose">
+              <div className="absolute -top-6 left-1/2 -translate-x-1/2 z-10">
+                <div className="flex items-center justify-center w-12 h-12 rounded-full bg-primary text-primary-foreground font-black text-xl">
+                  2
+                </div>
+              </div>
+              
+              <Card className="pt-10 hover-elevate">
+                <CardHeader className="text-center pb-4">
+                  <MousePointer2 className="h-10 w-10 text-primary mx-auto mb-3" />
+                  <CardTitle className="text-2xl">Choose Your Favorite</CardTitle>
+                  <CardDescription className="text-base">
+                    Select from 3 AI-generated on-skin variations
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {/* Placeholder for screenshot */}
+                  <div className="bg-muted/30 rounded-lg p-4 border border-border aspect-[4/3] flex items-center justify-center">
+                    <p className="text-xs text-muted-foreground text-center">
+                      [Your screenshot showing 3 variations with selection highlight]
+                    </p>
+                  </div>
+                  <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+                    <CheckCircle2 className="h-4 w-4 text-primary" />
+                    <span>Realistic on-skin preview</span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                    <CheckCircle2 className="h-4 w-4 text-primary" />
+                    <span>High-resolution 1024x1024</span>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Arrow connector for desktop */}
+              <div className="hidden md:block absolute top-1/2 -right-8 -translate-y-1/2 z-20">
+                <ArrowRight className="h-8 w-8 text-primary" />
+              </div>
+            </div>
+
+            {/* Step 3: Download & Print */}
+            <div className="relative" data-testid="step-download">
+              <div className="absolute -top-6 left-1/2 -translate-x-1/2 z-10">
+                <div className="flex items-center justify-center w-12 h-12 rounded-full bg-primary text-primary-foreground font-black text-xl">
+                  3
+                </div>
+              </div>
+              
+              <Card className="pt-10 hover-elevate">
+                <CardHeader className="text-center pb-4">
+                  <Download className="h-10 w-10 text-primary mx-auto mb-3" />
+                  <CardTitle className="text-2xl">Download & Print</CardTitle>
+                  <CardDescription className="text-base">
+                    Get print-ready artwork + stencil template
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {/* Placeholder for screenshot */}
+                  <div className="bg-muted/30 rounded-lg p-4 border border-border aspect-[4/3] flex items-center justify-center">
+                    <p className="text-xs text-muted-foreground text-center">
+                      [Your screenshot showing final print + stencil side-by-side]
+                    </p>
+                  </div>
+                  <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+                    <CheckCircle2 className="h-4 w-4 text-primary" />
+                    <span>Print-ready color artwork</span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                    <CheckCircle2 className="h-4 w-4 text-primary" />
+                    <span>Professional stencil outline</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+
+          {/* Trust Badges */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+            <div className="flex items-center justify-center gap-3 p-4 rounded-lg bg-card/50 border border-border/50">
+              <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" />
+              <span className="text-sm font-medium text-foreground">7-day free trial</span>
+            </div>
+            <div className="flex items-center justify-center gap-3 p-4 rounded-lg bg-card/50 border border-border/50">
+              <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" />
+              <span className="text-sm font-medium text-foreground">No credit card required</span>
+            </div>
+            <div className="flex items-center justify-center gap-3 p-4 rounded-lg bg-card/50 border border-border/50">
+              <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" />
+              <span className="text-sm font-medium text-foreground">Cancel anytime</span>
+            </div>
+          </div>
         </div>
 
         <div className="grid md:grid-cols-3 gap-8 mb-12">
