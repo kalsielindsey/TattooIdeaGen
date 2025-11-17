@@ -40,6 +40,7 @@ export class MemStorage implements IStorage {
     const id = randomUUID();
     const generation: TattooGeneration = {
       ...insertGeneration,
+      enhancedPrompt: insertGeneration.enhancedPrompt ?? null,
       id,
       createdAt: new Date(),
     };

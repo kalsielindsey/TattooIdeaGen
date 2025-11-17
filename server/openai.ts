@@ -72,7 +72,11 @@ export async function generateTattooImage(
       quality: "standard",
     });
 
-    return response.data[0].url!;
+    if (!response.data || !response.data[0]?.url) {
+      throw new Error("No image URL returned from DALL-E");
+    }
+
+    return response.data[0].url;
   } catch (error) {
     console.error(`Error generating ${variation} image:`, error);
     throw new Error(`Failed to generate ${variation} variation`);
