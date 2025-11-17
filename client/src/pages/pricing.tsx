@@ -6,9 +6,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import inputFormImage from "@assets/IMG_1889_1763410659694.jpg";
-import onSkinRoseImage from "@assets/IMG_1887 2_1763410628757.jpg";
-import printRoseImage from "@assets/IMG_1886_1763410618855.jpg";
+import inputFormImage from "@assets/IMG_1892_1763415708452.jpeg";
+import onSkinOptionsImage from "@assets/12598220-E8DA-46BE-BBE9-B6030C19BEE8_1763415708452.jpeg";
+import finalResultImage from "@assets/E4899184-4F4A-4716-981F-BE70FF4AE978_1763415708452.jpeg";
 
 type Tier = 'basic' | 'pro' | 'unlimited';
 
@@ -206,40 +206,14 @@ export default function Pricing() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {/* 3-variation grid mockup */}
-                  <div className="bg-muted/30 rounded-lg p-3 border border-border">
-                    <div className="grid grid-cols-3 gap-2">
-                      {/* Option 1 */}
-                      <div className="relative aspect-square rounded border-2 border-transparent hover-elevate cursor-pointer">
-                        <img 
-                          src={onSkinRoseImage} 
-                          alt="Variation 1"
-                          className="w-full h-full object-cover rounded"
-                        />
-                      </div>
-                      {/* Option 2 - Selected */}
-                      <div className="relative aspect-square rounded border-2 border-primary hover-elevate cursor-pointer">
-                        <img 
-                          src={onSkinRoseImage} 
-                          alt="Variation 2 - Selected"
-                          className="w-full h-full object-cover rounded"
-                        />
-                        <div className="absolute top-1 right-1 bg-primary rounded-full p-1">
-                          <Check className="h-3 w-3 text-primary-foreground" />
-                        </div>
-                      </div>
-                      {/* Option 3 */}
-                      <div className="relative aspect-square rounded border-2 border-transparent hover-elevate cursor-pointer">
-                        <img 
-                          src={onSkinRoseImage} 
-                          alt="Variation 3"
-                          className="w-full h-full object-cover rounded"
-                        />
-                      </div>
-                    </div>
-                    <p className="text-xs text-center text-muted-foreground mt-3">
-                      Click any variation to select it
-                    </p>
+                  {/* 3-variation options screenshot */}
+                  <div className="bg-white rounded-lg p-2 border border-border overflow-hidden shadow-sm">
+                    <img 
+                      src={onSkinOptionsImage} 
+                      alt="Example showing 3 on-skin variations labeled Option 1, 2, and 3 with realistic rose tattoo designs"
+                      className="w-full h-auto rounded object-cover"
+                      data-testid="img-options-example"
+                    />
                   </div>
                   <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
                     <CheckCircle2 className="h-4 w-4 text-primary" />
@@ -275,38 +249,14 @@ export default function Pricing() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {/* Side-by-side print + stencil mockup */}
-                  <div className="bg-muted/30 rounded-lg p-3 border border-border">
-                    <div className="grid grid-cols-2 gap-3">
-                      {/* Print Version */}
-                      <div>
-                        <div className="bg-white rounded p-2 border border-border">
-                          <img 
-                            src={printRoseImage} 
-                            alt="Print-ready color artwork"
-                            className="w-full h-auto rounded object-cover"
-                          />
-                        </div>
-                        <p className="text-xs text-center font-medium text-foreground mt-2">
-                          Print Version
-                        </p>
-                      </div>
-                      {/* Stencil Version */}
-                      <div>
-                        <div className="bg-white rounded p-2 border border-border">
-                          <div className="aspect-square bg-white rounded flex items-center justify-center border-2 border-dashed border-muted-foreground/30">
-                            <div className="text-center p-2">
-                              <div className="text-2xl mb-1">🖊️</div>
-                              <p className="text-xs text-muted-foreground font-medium">Stencil Outline</p>
-                              <p className="text-xs text-muted-foreground/60 mt-1">Black lines on white</p>
-                            </div>
-                          </div>
-                        </div>
-                        <p className="text-xs text-center font-medium text-foreground mt-2">
-                          Stencil Template
-                        </p>
-                      </div>
-                    </div>
+                  {/* Final result screenshot showing all 3 versions */}
+                  <div className="bg-white rounded-lg p-2 border border-border overflow-hidden shadow-sm">
+                    <img 
+                      src={finalResultImage} 
+                      alt="Example showing final result with on-skin preview, print-ready color version, and stencil template side by side"
+                      className="w-full h-auto rounded object-cover"
+                      data-testid="img-final-result-example"
+                    />
                   </div>
                   <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
                     <CheckCircle2 className="h-4 w-4 text-primary" />
