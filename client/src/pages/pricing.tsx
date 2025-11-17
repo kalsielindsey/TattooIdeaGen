@@ -6,6 +6,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import onSkinRoseImage from "@assets/IMG_1887 2_1763410628757.jpg";
+import printRoseImage from "@assets/IMG_1886_1763410618855.jpg";
 
 type Tier = 'basic' | 'pro' | 'unlimited';
 
@@ -200,11 +202,14 @@ export default function Pricing() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {/* Placeholder for screenshot */}
-                  <div className="bg-muted/30 rounded-lg p-4 border border-border aspect-[4/3] flex items-center justify-center">
-                    <p className="text-xs text-muted-foreground text-center">
-                      [Your screenshot showing 3 variations with selection highlight]
-                    </p>
+                  {/* On-skin variation example */}
+                  <div className="bg-muted/30 rounded-lg p-2 border border-border overflow-hidden">
+                    <img 
+                      src={onSkinRoseImage} 
+                      alt="Example of realistic on-skin tattoo variation showing roses on arm"
+                      className="w-full h-auto rounded object-cover"
+                      data-testid="img-onskin-example"
+                    />
                   </div>
                   <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
                     <CheckCircle2 className="h-4 w-4 text-primary" />
@@ -240,11 +245,14 @@ export default function Pricing() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {/* Placeholder for screenshot */}
-                  <div className="bg-muted/30 rounded-lg p-4 border border-border aspect-[4/3] flex items-center justify-center">
-                    <p className="text-xs text-muted-foreground text-center">
-                      [Your screenshot showing final print + stencil side-by-side]
-                    </p>
+                  {/* Print-ready artwork example */}
+                  <div className="bg-muted/30 rounded-lg p-2 border border-border overflow-hidden">
+                    <img 
+                      src={printRoseImage} 
+                      alt="Example of print-ready tattoo artwork with vibrant colors"
+                      className="w-full h-auto rounded object-cover"
+                      data-testid="img-print-example"
+                    />
                   </div>
                   <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
                     <CheckCircle2 className="h-4 w-4 text-primary" />
