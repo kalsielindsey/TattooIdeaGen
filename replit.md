@@ -8,6 +8,33 @@ This application is an AI-powered tattoo design generator with a two-step select
 
 Preferred communication style: Simple, everyday language.
 
+## Pricing & Business Model
+
+**Tiered Subscription Pricing:**
+- **Basic Tier**: $9.99/month - 5 designs per month
+- **Pro Tier**: $19.99/month - 20 designs per month (Most Popular)
+- **Unlimited Tier**: $29.99/month - Unlimited designs
+
+**Key Features:**
+- 7-day free trial on all tiers (no credit card required during trial)
+- Grace period for failed payments (users retain access during retry period)
+- Monthly usage resets automatically on billing cycle renewal
+- One "design" = full workflow (generate 3 on-skin options + complete with print/stencil)
+
+**Usage Enforcement:**
+- Only initial generation (`/api/generate-initial`) counts toward monthly quota
+- Completion endpoint (`/api/complete-generation`) allows finalizing any generated design, even after reaching monthly limit
+- Idempotency protection prevents re-completing the same design multiple times
+- Tier values normalized to lowercase throughout stack for consistency
+- Usage automatically resets on next billing period via Stripe webhooks
+- Fallback reset logic checks `usageResetDate` if webhook is missed
+
+**User Experience:**
+- Pricing page displays all 3 tiers side-by-side with feature comparison
+- Account page shows current tier, usage progress (X of Y designs used), and next reset date
+- Home page displays remaining designs counter with upgrade prompts
+- All tiers include access to Gemini AI generation (free via Replit credits)
+
 ## System Architecture
 
 ### Frontend Architecture
@@ -79,8 +106,8 @@ Preferred communication style: Simple, everyday language.
 - In-memory storage using Map data structures for development/testing
 - Interface-based storage pattern (IStorage) for future database migration
 - Two primary data models:
-  - Users: ID, username, password
-  - TattooGenerations: ID, prompt, enhancedPrompt, onSkinOption1, onSkinOption2, onSkinOption3, selectedOption, printImageUrl, stencilImageUrl, status, timestamp
+  - Users: ID, username, password, stripe_customer_id, stripe_subscription_id, subscription_status, trial_end, subscriptionTier, monthlyUsageCount, usageResetDate
+  - TattooGenerations: ID, userId, prompt, enhancedPrompt, onSkinOption1, onSkinOption2, onSkinOption3, selectedOption, printImageUrl, stencilImageUrl, status, timestamp
 
 **Database Schema (Prepared for PostgreSQL):**
 - Drizzle ORM with PostgreSQL dialect configuration
@@ -88,6 +115,7 @@ Preferred communication style: Simple, everyday language.
 - UUID primary keys using `gen_random_uuid()`
 - Multi-step status tracking (initial/complete)
 - Timestamp tracking for generation history
+- Subscription and usage tracking fields for tiered pricing
 - Migration support via drizzle-kit
 
 **Planned Migration:**
