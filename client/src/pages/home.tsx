@@ -411,7 +411,7 @@ export default function Home() {
             )}
 
             {/* Loading overlay */}
-            {(initialGenerationMutation.isPending || completeGenerationMutation.isPending || enhancePromptMutation.isPending) && (
+            {(initialGenerationMutation.isPending || completeGenerationMutation.isPending) && (
               <div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50">
                 <div className="text-center">
                   <div className="flex gap-2 justify-center mb-6">
@@ -420,13 +420,11 @@ export default function Home() {
                     <div className="w-3 h-3 bg-primary rounded-full animate-pulse delay-150" />
                   </div>
                   <p className="text-lg font-medium" style={{ fontFamily: 'var(--font-serif)' }}>
-                    {enhancePromptMutation.isPending && "Enhancing your concept..."}
                     {initialGenerationMutation.isPending && "Generating on-skin variations..."}
                     {completeGenerationMutation.isPending && "Creating print and stencil versions..."}
                   </p>
                   <p className="text-sm text-muted-foreground mt-2">
-                    {enhancePromptMutation.isPending && "This will just take a moment"}
-                    {(initialGenerationMutation.isPending || completeGenerationMutation.isPending) && "This may take up to 60 seconds"}
+                    This may take up to 60 seconds
                   </p>
                 </div>
               </div>
