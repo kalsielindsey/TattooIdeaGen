@@ -1,9 +1,18 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import multer from "multer";
+import Stripe from "stripe";
 import { storage } from "./storage";
-import { generateTattooRequestSchema } from "@shared/schema";
+import { users } from "@shared/schema";
 import { analyzeReferenceImages, generateTattooImage, reproduceImageExactly, enhancePrompt } from "./gemini";
+import { setupAuth, isAuthenticated, hasActiveSubscription } from "./replitAuth";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
+
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+}
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -20,8 +29,23 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Step 1: Generate initial 3 on-skin variations
-  app.post("/api/generate-initial", upload.array("referenceImages", 10), async (req, res) => {
+  // Setup authentication
+  await setupAuth(app);
+
+  // Auth endpoint - get current user
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Step 1: Generate initial 3 on-skin variations (requires active subscription/trial)
+  app.post("/api/generate-initial", isAuthenticated, hasActiveSubscription, upload.array("referenceImages", 10), async (req, res) => {
     try {
       const { prompt } = req.body;
 
@@ -94,8 +118,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Step 2: Complete generation with print and stencil after user selection
-  app.post("/api/complete-generation/:id", async (req, res) => {
+  // Step 2: Complete generation with print and stencil after user selection (requires active subscription/trial)
+  app.post("/api/complete-generation/:id", isAuthenticated, hasActiveSubscription, async (req, res) => {
     try {
       const { id } = req.params;
       const { selectedOption } = req.body;
@@ -195,8 +219,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Enhance user's prompt with AI suggestions
-  app.post("/api/enhance-prompt", async (req, res) => {
+  // Enhance user's prompt with AI suggestions (requires active subscription/trial)
+  app.post("/api/enhance-prompt", isAuthenticated, hasActiveSubscription, async (req, res) => {
     try {
       const { prompt } = req.body;
 
@@ -218,6 +242,145 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       res.status(500).json({ message: "Failed to enhance prompt. Please try again." });
+    }
+  });
+
+  // Stripe subscription management
+  app.post('/api/create-checkout-session', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      let customerId = user.stripeCustomerId;
+
+      // Create Stripe customer if they don't have one
+      if (!customerId) {
+        const customer = await stripe.customers.create({
+          email: user.email || undefined,
+          metadata: {
+            userId: userId,
+          },
+        });
+        customerId = customer.id;
+        
+        await storage.updateUserSubscription(userId, {
+          stripeCustomerId: customerId,
+        });
+      }
+
+      // Create checkout session for subscription with 7-day trial
+      const session = await stripe.checkout.sessions.create({
+        customer: customerId,
+        mode: 'subscription',
+        payment_method_types: ['card'],
+        line_items: [{
+          price_data: {
+            currency: 'usd',
+            product_data: {
+              name: 'AI Tattoo Design Generator Pro',
+              description: 'Unlimited AI-powered tattoo designs with print-ready artwork',
+            },
+            recurring: {
+              interval: 'month',
+            },
+            unit_amount: 1999, // $19.99 in cents
+          },
+          quantity: 1,
+        }],
+        subscription_data: {
+          trial_period_days: 7,
+        },
+        success_url: `${req.protocol}://${req.hostname}?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${req.protocol}://${req.hostname}/pricing`,
+      });
+
+      res.json({ url: session.url });
+    } catch (error: any) {
+      console.error("Error creating checkout session:", error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Stripe webhook handler
+  app.post('/api/webhook/stripe', async (req, res) => {
+    const sig = req.headers['stripe-signature'];
+    
+    if (!sig) {
+      return res.status(400).send('No signature provided');
+    }
+
+    let event;
+    try {
+      event = stripe.webhooks.constructEvent(
+        req.body,
+        sig,
+        process.env.STRIPE_WEBHOOK_SECRET || ''
+      );
+    } catch (err: any) {
+      console.error('Webhook signature verification failed:', err.message);
+      return res.status(400).send(`Webhook Error: ${err.message}`);
+    }
+
+    // Handle subscription events
+    try {
+      switch (event.type) {
+        case 'customer.subscription.created':
+        case 'customer.subscription.updated': {
+          const subscription = event.data.object as Stripe.Subscription;
+          const customerId = subscription.customer as string;
+          
+          // Find user by Stripe customer ID
+          const [user] = await db.select().from(users).where(eq(users.stripeCustomerId, customerId));
+          
+          if (user) {
+            const periodEnd = (subscription as any).current_period_end;
+            await storage.updateUserSubscription(user.id, {
+              stripeSubscriptionId: subscription.id,
+              subscriptionStatus: subscription.status,
+              subscriptionEndsAt: periodEnd ? new Date(periodEnd * 1000) : null,
+            });
+          }
+          break;
+        }
+
+        case 'customer.subscription.deleted': {
+          const subscription = event.data.object as Stripe.Subscription;
+          const customerId = subscription.customer as string;
+          
+          const [user] = await db.select().from(users).where(eq(users.stripeCustomerId, customerId));
+          
+          if (user) {
+            await storage.updateUserSubscription(user.id, {
+              subscriptionStatus: 'canceled',
+            });
+          }
+          break;
+        }
+
+        case 'invoice.payment_failed': {
+          const invoice = event.data.object as Stripe.Invoice;
+          const customerId = invoice.customer as string;
+          
+          const [user] = await db.select().from(users).where(eq(users.stripeCustomerId, customerId));
+          
+          if (user) {
+            // Set to past_due for grace period
+            await storage.updateUserSubscription(user.id, {
+              subscriptionStatus: 'past_due',
+            });
+          }
+          break;
+        }
+      }
+
+      res.json({ received: true });
+    } catch (error) {
+      console.error('Error handling webhook:', error);
+      res.status(500).json({ error: 'Webhook handler failed' });
     }
   });
 
