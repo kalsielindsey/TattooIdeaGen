@@ -2,7 +2,7 @@
 
 ## Overview
 
-This application is an AI-powered tattoo design generator that creates three variations of custom tattoo designs based on user input. Users can upload reference images and provide text descriptions, which are then processed using OpenAI's GPT-5 and DALL-E models to generate professional tattoo designs in three formats: realistic on-skin preview, print-ready artwork, and stencil template.
+This application is an AI-powered tattoo design generator with a two-step selection workflow. Users can upload reference images and provide text descriptions to generate three on-skin tattoo variations. After selecting their favorite, the system generates print-ready artwork and stencil template versions. The system uses free Gemini AI (via Replit credits) for completely free image generation.
 
 ## User Preferences
 
@@ -26,10 +26,14 @@ Preferred communication style: Simple, everyday language.
 - Responsive design with mobile-first approach, transforming from multi-column grids to single-column layouts
 
 **Component Structure:**
-- Single-page application (SPA) architecture with input zone and output gallery sections
-- Form handling using React Hook Form with Zod validation
+- Single-page application (SPA) architecture with two-step workflow:
+  - Step 1: Input form → 3 on-skin variation selection grid
+  - Step 2: Final result display with selected on-skin + print + stencil
 - File upload with drag-and-drop interface supporting multiple reference images (up to 10MB per file)
-- Toast notifications for user feedback on operations
+- Selection UI with visual feedback (ring highlight + checkmark on chosen option)
+- Download buttons for final designs with blob conversion
+- "Start Over" and "Create New Design" buttons for workflow reset
+- Toast notifications for user feedback on operations and error recovery
 
 ### Backend Architecture
 
@@ -39,19 +43,21 @@ Preferred communication style: Simple, everyday language.
 - Development mode with hot module replacement via Vite middleware
 
 **API Design:**
-- RESTful endpoint: `POST /api/generate-tattoo`
+- Two-step RESTful workflow:
+  - Step 1: `POST /api/generate-initial` - Generate 3 on-skin variations
+  - Step 2: `POST /api/complete-generation/:id` - Generate print + stencil for selected variation
 - Multipart form data handling using Multer middleware for file uploads
 - In-memory storage buffer for uploaded images (10MB file size limit)
 - Request validation using Zod schemas shared between client and server
 
 **AI Integration:**
-- OpenAI GPT-5 for reference image analysis and prompt enhancement
-- Vision API capability to analyze uploaded reference images and generate detailed design descriptions
-- DALL-E 3 for generating three distinct tattoo variations:
-  - On-skin realistic preview (1024x1024, vivid style)
-  - Print-ready artwork (1024x1024, vivid style)
-  - Stencil template (1024x1024, natural style for line art)
-- Parallel image generation for improved performance
+- Gemini AI via Replit credits for completely free image generation
+- gemini-2.0-flash-exp for vision analysis and prompt enhancement
+- gemini-2.0-flash-exp-image-1024-001 for image generation:
+  - Step 1: Three on-skin realistic preview variations (1024x1024)
+  - Step 2: Print-ready artwork + stencil template (1024x1024)
+- Base64 data URL format for direct embedding in frontend
+- Parallel image generation within each step for improved performance
 
 **Error Handling:**
 - Centralized error handling middleware
@@ -65,12 +71,13 @@ Preferred communication style: Simple, everyday language.
 - Interface-based storage pattern (IStorage) for future database migration
 - Two primary data models:
   - Users: ID, username, password
-  - TattooGenerations: ID, prompt, enhancedPrompt, three image URLs, timestamp
+  - TattooGenerations: ID, prompt, enhancedPrompt, onSkinOption1, onSkinOption2, onSkinOption3, selectedOption, printImageUrl, stencilImageUrl, status, timestamp
 
 **Database Schema (Prepared for PostgreSQL):**
 - Drizzle ORM with PostgreSQL dialect configuration
 - Schema defined with pgTable for users and tattoo_generations tables
 - UUID primary keys using `gen_random_uuid()`
+- Multi-step status tracking (initial/complete)
 - Timestamp tracking for generation history
 - Migration support via drizzle-kit
 
@@ -83,10 +90,11 @@ Preferred communication style: Simple, everyday language.
 ### External Dependencies
 
 **AI Services:**
-- OpenAI API (GPT-5 for vision analysis, DALL-E 3 for image generation)
-- API key authentication via OPENAI_API_KEY environment variable
-- Vision API for multi-modal input (text + images)
-- Three separate DALL-E calls per generation request for design variations
+- Gemini AI via Replit credits for completely free image generation
+- gemini-2.0-flash-exp for vision analysis and prompt enhancement
+- gemini-2.0-flash-exp-image-1024-001 for generating tattoo designs
+- Base64 data URL format for direct embedding
+- Two-step generation: 3 on-skin variations, then print + stencil for selected design
 
 **Database Service (Configured):**
 - Neon serverless PostgreSQL for production data persistence
