@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Tattoo Idea Generator</title>
+    <style>
+        body {
+            background: #111;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 40px;
+        }
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: #222;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 0 20px #ff00ff50;
+        }
+        input, button {
+            width: 90%;
+            padding: 14px;
+            font-size: 1.1em;
+            border-radius: 8px;
+            border: none;
+            margin-top: 12px;
+        }
+        button {
+            background: hotpink;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:hover {
+            background: #ff69b4;
+        }
+        #output {
+            margin-top: 25px;
+            padding: 15px;
+            background: #333;
+            border-radius: 10px;
+            min-height: 80px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Tattoo Idea Generator</h1>
+        <p>Enter a theme or keyword:</p>
+
+        <input id="userInput" placeholder="Example: 'cat with moon'">
+        <button onclick="generateIdea()">Generate Idea</button>
+
+        <div id="output">Your tattoo idea will appear here...</div>
+    </div>
+
+    <script>
+        async function generateIdea() {
+            const input = document.getElementById("userInput").value;
+            const output = document.getElementById("output");
+
+            if (!input) {
+                output.innerHTML = "Type something first!";
+                return;
+            }
+
+            output.innerHTML = "Thinking...";
+
+            // This uses OpenAI's free ChatGPT API in-browser through fetch
+            // (Replit will allow it with no backend needed)
+            const response = await fetch("https://api.openai.com/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer YOUR_API_KEY_HERE"
+                },
+                body: JSON.stringify({
+                    model: "gpt-4o-mini",
+                    messages: [
+                        { role: "system", content: "You generate creative tattoo ideas." },
+                        { role: "user", content: `Give me a unique tattoo idea inspired by: ${input}` }
+                    ]
+                })
+            });
+
+            const data = await response.json();
+            const idea = data.choices?.[0]?.message?.content || "Error.";
+
+            output.innerHTML = idea;
+        }
+    </script>
+
+</body>
+</html>
