@@ -61,8 +61,8 @@ async function upsertUser(
   const userId = claims["sub"];
   const existingUser = await storage.getUser(userId);
   
-  // Set 7-day trial for new users
-  const trialEndsAt = existingUser?.trialEndsAt || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  // Set 3-day trial for new users
+  const trialEndsAt = existingUser?.trialEndsAt || new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
   
   await storage.upsertUser({
     id: userId,

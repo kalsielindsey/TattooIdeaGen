@@ -111,7 +111,7 @@ export default function Pricing() {
             Choose Your Perfect Plan
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            All plans include a 7-day free trial. No credit card required upfront.
+            All plans include a 3-day free trial. No credit card required upfront.
           </p>
         </div>
 
@@ -275,7 +275,7 @@ export default function Pricing() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
             <div className="flex items-center justify-center gap-3 p-4 rounded-lg bg-card/50 border border-border/50">
               <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" />
-              <span className="text-sm font-medium text-foreground">7-day free trial</span>
+              <span className="text-sm font-medium text-foreground">3-day free trial</span>
             </div>
             <div className="flex items-center justify-center gap-3 p-4 rounded-lg bg-card/50 border border-border/50">
               <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" />
@@ -323,7 +323,7 @@ export default function Pricing() {
                       <span className="text-muted-foreground">/month</span>
                     </div>
                     <p className="text-sm text-primary font-semibold mt-2">
-                      7-day free trial
+                      3-day free trial
                     </p>
                   </div>
                 </CardHeader>

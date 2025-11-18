@@ -321,7 +321,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const selectedTier = tierPricing[tier as keyof typeof tierPricing];
 
-      // Create checkout session for subscription with 7-day trial
+      // Create checkout session for subscription with 3-day trial
       const session = await stripe.checkout.sessions.create({
         customer: customerId,
         mode: 'subscription',
@@ -341,7 +341,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           quantity: 1,
         }],
         subscription_data: {
-          trial_period_days: 7,
+          trial_period_days: 3,
           metadata: {
             tier: tier,
           },

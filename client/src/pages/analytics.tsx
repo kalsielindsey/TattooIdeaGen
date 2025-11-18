@@ -230,7 +230,7 @@ export default function Analytics() {
                 {overview.statusBreakdown.find(s => s.status === 'trial')?.count || 0}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Users on 7-day free trial
+                Users on 3-day free trial
               </p>
             </CardContent>
           </Card>

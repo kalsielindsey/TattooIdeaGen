@@ -16,7 +16,7 @@ Preferred communication style: Simple, everyday language.
 - **Unlimited Tier**: $29.99/month - Unlimited designs
 
 **Key Features:**
-- 7-day free trial on all tiers (no credit card required during trial)
+- 3-day free trial on all tiers (no credit card required during trial)
 - Grace period for failed payments (users retain access during retry period)
 - Monthly usage resets automatically on billing cycle renewal
 - One "design" = full workflow (generate 3 on-skin options + complete with print/stencil)
