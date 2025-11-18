@@ -276,3 +276,21 @@ export const hasRemainingUsage: RequestHandler = async (req, res, next) => {
 
   return next();
 };
+
+// Middleware to check if user is admin (only kalsietattoos@gmail.com)
+export const isAdmin: RequestHandler = async (req, res, next) => {
+  const sessionUser = req.user as any;
+  
+  if (!req.isAuthenticated() || !sessionUser?.claims?.sub) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  const userId = sessionUser.claims.sub;
+  const user = await storage.getUser(userId);
+
+  if (!user || user.email !== 'kalsietattoos@gmail.com') {
+    return res.status(403).json({ message: "Admin access required" });
+  }
+
+  return next();
+};

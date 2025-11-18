@@ -3,8 +3,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/hooks/useAuth";
-import { Loader2, Crown, Calendar, CheckCircle2, XCircle, AlertCircle, Sparkles, Zap, Infinity, TrendingUp } from "lucide-react";
+import { Loader2, Crown, Calendar, CheckCircle2, XCircle, AlertCircle, Sparkles, Zap, Infinity, TrendingUp, BarChart3 } from "lucide-react";
 import { format } from "date-fns";
+import { Link } from "wouter";
 
 export default function Account() {
   const { user, isLoading } = useAuth();
@@ -123,6 +124,7 @@ export default function Account() {
 
   const tierInfo = getTierInfo();
   const currentUsage = parseInt(user.monthlyUsageCount || '0', 10);
+  const isAdmin = user.email === 'kalsietattoos@gmail.com';
   const usageLimit = tierInfo.limit;
   const usagePercentage = usageLimit ? Math.min((currentUsage / usageLimit) * 100, 100) : 0;
   const usageResetDate = user.usageResetDate ? new Date(user.usageResetDate) : null;
@@ -134,6 +136,28 @@ export default function Account() {
           <h1 className="text-4xl font-black mb-2" data-testid="heading-account">Account Settings</h1>
           <p className="text-muted-foreground" data-testid="text-email">{user.email}</p>
         </div>
+
+        {/* Admin Analytics Link */}
+        {isAdmin && (
+          <Card className="border-primary/30 bg-primary/5" data-testid="card-admin-analytics">
+            <CardHeader>
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <BarChart3 className="h-6 w-6 text-primary" />
+                  <div>
+                    <CardTitle>Analytics Dashboard</CardTitle>
+                    <CardDescription>View user sign-ups and metrics</CardDescription>
+                  </div>
+                </div>
+                <Link href="/analytics">
+                  <Button variant="default" data-testid="button-view-analytics">
+                    View Analytics
+                  </Button>
+                </Link>
+              </div>
+            </CardHeader>
+          </Card>
+        )}
 
         <Card>
           <CardHeader>

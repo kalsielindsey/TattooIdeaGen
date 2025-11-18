@@ -5,7 +5,7 @@ import Stripe from "stripe";
 import { storage } from "./storage";
 import { users } from "@shared/schema";
 import { analyzeReferenceImages, generateTattooImage, reproduceImageExactly, enhancePrompt } from "./gemini";
-import { setupAuth, isAuthenticated, hasActiveSubscription, hasRemainingUsage } from "./replitAuth";
+import { setupAuth, isAuthenticated, hasActiveSubscription, hasRemainingUsage, isAdmin } from "./replitAuth";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
 
@@ -448,6 +448,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error handling webhook:', error);
       res.status(500).json({ error: 'Webhook handler failed' });
+    }
+  });
+
+  // Admin-only Analytics Endpoints
+  app.get('/api/admin/analytics/overview', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const [totalUsers, tierData, statusData, signupsData] = await Promise.all([
+        storage.getUserCount(),
+        storage.getUsersByTier(),
+        storage.getUsersByStatus(),
+        storage.getSignupsByDate(30), // Last 30 days
+      ]);
+
+      res.json({
+        totalUsers,
+        tierBreakdown: tierData,
+        statusBreakdown: statusData,
+        signupsByDate: signupsData,
+      });
+    } catch (error) {
+      console.error('Error fetching analytics overview:', error);
+      res.status(500).json({ message: 'Failed to fetch analytics' });
+    }
+  });
+
+  app.get('/api/admin/analytics/users', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      res.json(users);
+    } catch (error) {
+      console.error('Error fetching user list:', error);
+      res.status(500).json({ message: 'Failed to fetch user list' });
     }
   });
 

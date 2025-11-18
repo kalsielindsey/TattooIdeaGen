@@ -7,7 +7,7 @@ import {
   tattooGenerations,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql, desc } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (required for Replit Auth)
@@ -38,6 +38,12 @@ export interface IStorage {
     printImageUrl: string, 
     stencilImageUrl: string
   ): Promise<TattooGeneration>;
+  // Analytics operations (admin only)
+  getAllUsers(): Promise<User[]>;
+  getUserCount(): Promise<number>;
+  getUsersByTier(): Promise<{ tier: string; count: number }[]>;
+  getUsersByStatus(): Promise<{ status: string; count: number }[]>;
+  getSignupsByDate(days: number): Promise<{ date: string; count: number }[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -145,6 +151,68 @@ export class DatabaseStorage implements IStorage {
     }
 
     return generation;
+  }
+
+  // Analytics operations (admin only)
+  async getAllUsers(): Promise<User[]> {
+    return await db
+      .select()
+      .from(users)
+      .orderBy(desc(users.createdAt));
+  }
+
+  async getUserCount(): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(users);
+    return Number(result[0]?.count || 0);
+  }
+
+  async getUsersByTier(): Promise<{ tier: string; count: number }[]> {
+    const result = await db
+      .select({
+        tier: users.subscriptionTier,
+        count: sql<number>`count(*)`,
+      })
+      .from(users)
+      .groupBy(users.subscriptionTier);
+    
+    return result.map(r => ({
+      tier: r.tier || 'pro',
+      count: Number(r.count),
+    }));
+  }
+
+  async getUsersByStatus(): Promise<{ status: string; count: number }[]> {
+    const result = await db
+      .select({
+        status: users.subscriptionStatus,
+        count: sql<number>`count(*)`,
+      })
+      .from(users)
+      .groupBy(users.subscriptionStatus);
+    
+    return result.map(r => ({
+      status: r.status || 'trial',
+      count: Number(r.count),
+    }));
+  }
+
+  async getSignupsByDate(days: number): Promise<{ date: string; count: number }[]> {
+    const result = await db
+      .select({
+        date: sql<string>`DATE(${users.createdAt})`,
+        count: sql<number>`count(*)`,
+      })
+      .from(users)
+      .where(sql`${users.createdAt} >= NOW() - make_interval(days => ${days})`)
+      .groupBy(sql`DATE(${users.createdAt})`)
+      .orderBy(sql`DATE(${users.createdAt})`);
+    
+    return result.map(r => ({
+      date: r.date,
+      count: Number(r.count),
+    }));
   }
 }
 
