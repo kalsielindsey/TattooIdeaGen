@@ -237,14 +237,15 @@ export const hasRemainingUsage: RequestHandler = async (req, res, next) => {
     return res.status(401).json({ message: "User not found" });
   }
 
-  // Define tier limits
+  // Define tier limits (trial users get Pro limit during 3-day trial)
   const tierLimits: Record<string, number | null> = {
     basic: 5,
     pro: 20,
     unlimited: null, // null means unlimited
+    trial: 20, // Trial users get Pro limit (20 designs) during 3-day trial
   };
 
-  const tier = (user.subscriptionTier || 'pro').toLowerCase();
+  const tier = (user.subscriptionTier || 'trial').toLowerCase();
   const limit = tierLimits[tier];
 
   // If unlimited tier, allow access

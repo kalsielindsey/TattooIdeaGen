@@ -156,6 +156,7 @@ export default function Analytics() {
     if (tierLower === 'basic') return <Sparkles className="h-4 w-4" />;
     if (tierLower === 'pro') return <Zap className="h-4 w-4" />;
     if (tierLower === 'unlimited') return <Infinity className="h-4 w-4" />;
+    if (tierLower === 'trial') return <Crown className="h-4 w-4" />;
     return <Sparkles className="h-4 w-4" />;
   };
 
@@ -189,7 +190,7 @@ export default function Analytics() {
     value: item.count,
   }));
 
-  const TIER_COLORS = ['#ff1493', '#ff00ff', '#ff69b4'];
+  const TIER_COLORS = ['#ff1493', '#ff00ff', '#ff69b4', '#9333ea']; // Added purple for trial tier
   const STATUS_COLORS = ['#10b981', '#ff1493', '#eab308', '#ef4444', '#6b7280'];
 
   return (
@@ -361,8 +362,8 @@ export default function Analytics() {
                       </td>
                       <td className="py-3 px-4" data-testid={`badge-tier-${user.id}`}>
                         <Badge variant="outline" className="gap-1">
-                          {getTierIcon(user.subscriptionTier || 'pro')}
-                          {(user.subscriptionTier || 'pro').charAt(0).toUpperCase() + (user.subscriptionTier || 'pro').slice(1)}
+                          {getTierIcon(user.subscriptionTier || 'trial')}
+                          {(user.subscriptionTier || 'trial').charAt(0).toUpperCase() + (user.subscriptionTier || 'trial').slice(1)}
                         </Badge>
                       </td>
                       <td className="py-3 px-4" data-testid={`badge-status-${user.id}`}>

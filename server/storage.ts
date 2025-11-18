@@ -201,7 +201,7 @@ export class DatabaseStorage implements IStorage {
       .groupBy(users.subscriptionTier);
     
     return result.map(r => ({
-      tier: r.tier || 'pro',
+      tier: r.tier || 'trial',
       count: Number(r.count),
     }));
   }

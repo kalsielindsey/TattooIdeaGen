@@ -163,19 +163,22 @@ export default function Account() {
   const status = getStatusDisplay();
 
   const getTierInfo = () => {
-    const tier = (user.subscriptionTier || 'pro').toLowerCase();
+    if (!user.subscriptionTier) {
+      return null;
+    }
+    const tier = user.subscriptionTier.toLowerCase();
     const tierLimits: Record<string, { name: string; limit: number | null; icon: typeof Sparkles; price: number }> = {
       basic: { name: 'Basic', limit: 5, icon: Sparkles, price: 9.99 },
       pro: { name: 'Pro', limit: 20, icon: Zap, price: 19.99 },
       unlimited: { name: 'Unlimited', limit: null, icon: Infinity, price: 29.99 },
     };
-    return tierLimits[tier] || tierLimits.pro;
+    return tierLimits[tier] || null;
   };
 
   const tierInfo = getTierInfo();
   const currentUsage = parseInt(user.monthlyUsageCount || '0', 10);
   const isAdmin = user.email === 'kalsietattoos@gmail.com';
-  const usageLimit = tierInfo.limit;
+  const usageLimit = tierInfo?.limit ?? null;
   const usagePercentage = usageLimit ? Math.min((currentUsage / usageLimit) * 100, 100) : 0;
   const usageResetDate = user.usageResetDate ? new Date(user.usageResetDate) : null;
 
@@ -279,28 +282,29 @@ export default function Account() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <tierInfo.icon className="h-6 w-6 text-primary" />
-                <div>
-                  <CardTitle data-testid="text-tier-name">{tierInfo.name} Plan</CardTitle>
-                  <CardDescription>${tierInfo.price}/month</CardDescription>
+        {tierInfo && (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <tierInfo.icon className="h-6 w-6 text-primary" />
+                  <div>
+                    <CardTitle data-testid="text-tier-name">{tierInfo.name} Plan</CardTitle>
+                    <CardDescription>${tierInfo.price}/month</CardDescription>
+                  </div>
                 </div>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => window.location.href = "/pricing"}
+                  data-testid="button-change-plan"
+                >
+                  <TrendingUp className="h-4 w-4 mr-2" />
+                  Change Plan
+                </Button>
               </div>
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => window.location.href = "/pricing"}
-                data-testid="button-change-plan"
-              >
-                <TrendingUp className="h-4 w-4 mr-2" />
-                Change Plan
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
+            </CardHeader>
+            <CardContent className="space-y-4">
             <div>
               <div className="flex items-center justify-between mb-2">
                 <p className="text-sm font-medium" data-testid="text-usage-label">
@@ -357,6 +361,7 @@ export default function Account() {
             )}
           </CardContent>
         </Card>
+        )}
 
         <Card>
           <CardHeader>
