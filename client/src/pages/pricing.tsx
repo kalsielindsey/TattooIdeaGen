@@ -390,7 +390,7 @@ export default function Pricing() {
             Cancel your subscription anytime from your account page
           </p>
           <p className="mt-2" data-testid="text-trial-info">
-            Your free trial starts today. You won't be charged until day 8.
+            Your free trial starts today. You won't be charged until day 4.
           </p>
         </div>
       </div>
