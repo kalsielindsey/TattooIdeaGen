@@ -295,17 +295,17 @@ export default function Analytics() {
             </CardContent>
           </Card>
 
-          {/* Tier Breakdown */}
-          <Card data-testid="card-tier-breakdown">
+          {/* Subscription Status */}
+          <Card data-testid="card-status-breakdown">
             <CardHeader>
-              <CardTitle>Subscription Tiers</CardTitle>
-              <CardDescription>Distribution of user tiers</CardDescription>
+              <CardTitle>Subscription Status</CardTitle>
+              <CardDescription>Distribution of user subscription status</CardDescription>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={250}>
                 <PieChart>
                   <Pie
-                    data={tierChartData}
+                    data={statusChartData}
                     cx="50%"
                     cy="50%"
                     labelLine={false}
@@ -314,8 +314,8 @@ export default function Analytics() {
                     fill="#8884d8"
                     dataKey="value"
                   >
-                    {tierChartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={TIER_COLORS[index % TIER_COLORS.length]} />
+                    {statusChartData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={STATUS_COLORS[index % STATUS_COLORS.length]} />
                     ))}
                   </Pie>
                   <Tooltip />
@@ -340,7 +340,6 @@ export default function Analytics() {
                     <th className="text-left py-3 px-4 font-semibold text-sm">Email</th>
                     <th className="text-left py-3 px-4 font-semibold text-sm">Name</th>
                     <th className="text-left py-3 px-4 font-semibold text-sm">Sign-up Date</th>
-                    <th className="text-left py-3 px-4 font-semibold text-sm">Tier</th>
                     <th className="text-left py-3 px-4 font-semibold text-sm">Status</th>
                   </tr>
                 </thead>
@@ -359,12 +358,6 @@ export default function Analytics() {
                       </td>
                       <td className="py-3 px-4 text-sm text-muted-foreground" data-testid={`text-date-${user.id}`}>
                         {user.createdAt ? format(new Date(user.createdAt), 'MMM dd, yyyy') : 'N/A'}
-                      </td>
-                      <td className="py-3 px-4" data-testid={`badge-tier-${user.id}`}>
-                        <Badge variant="outline" className="gap-1">
-                          {getTierIcon(user.subscriptionTier || 'trial')}
-                          {(user.subscriptionTier || 'trial').charAt(0).toUpperCase() + (user.subscriptionTier || 'trial').slice(1)}
-                        </Badge>
                       </td>
                       <td className="py-3 px-4" data-testid={`badge-status-${user.id}`}>
                         <Badge variant={getStatusBadgeVariant(user.subscriptionStatus || 'trial')} className="gap-1">

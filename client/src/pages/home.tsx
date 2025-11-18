@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { Upload, Loader2, Download, X, ImagePlus, Check, Lock } from "lucide-react";
+import { Upload, Loader2, Download, X, ImagePlus, Check, Lock, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
@@ -485,39 +485,10 @@ export default function Home() {
                     </>
                   ) : (
                     <>
-                      {user && (() => {
-                        const tier = (user.subscriptionTier || 'pro').toLowerCase();
-                        const tierLimits: Record<string, number | null> = {
-                          basic: 5,
-                          pro: 20,
-                          unlimited: null,
-                        };
-                        const limit = tierLimits[tier];
-                        const currentUsage = parseInt(user.monthlyUsageCount || '0', 10);
-                        const remaining = limit ? limit - currentUsage : null;
-
-                        return limit !== null ? (
-                          <p className="text-sm text-muted-foreground mb-3" data-testid="text-usage-count">
-                            {remaining !== null && remaining > 0 ? (
-                              <>
-                                {remaining} of {limit} design{remaining !== 1 ? 's' : ''} remaining this month
-                              </>
-                            ) : remaining === 0 ? (
-                              <span className="text-destructive font-medium">
-                                Monthly limit reached • <a href="/pricing" className="underline hover:text-primary">Upgrade to continue</a>
-                              </span>
-                            ) : (
-                              <>
-                                {currentUsage} of {limit} designs used this month
-                              </>
-                            )}
-                          </p>
-                        ) : (
-                          <p className="text-sm text-muted-foreground mb-3" data-testid="text-unlimited-usage">
-                            Unlimited designs available
-                          </p>
-                        );
-                      })()}
+                      <p className="text-sm text-muted-foreground mb-3 flex items-center gap-2" data-testid="text-unlimited-access">
+                        <CheckCircle2 className="h-4 w-4 text-primary" />
+                        Premium (Unlimited) - Create as many designs as you want
+                      </p>
                       <Button
                         onClick={handleGenerate}
                         disabled={!prompt.trim() || initialGenerationMutation.isPending}

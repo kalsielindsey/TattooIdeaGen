@@ -10,15 +10,13 @@ import inputFormImage from "@assets/IMG_1892_1763415708452.jpeg";
 import onSkinOptionsImage from "@assets/12598220-E8DA-46BE-BBE9-B6030C19BEE8_1763415708452.jpeg";
 import finalResultImage from "@assets/E4899184-4F4A-4716-981F-BE70FF4AE978_1763415708452.jpeg";
 
-type Tier = 'basic' | 'pro' | 'unlimited';
-
 export default function Pricing() {
   const { user, isLoading, isAuthenticated } = useAuth();
   const { toast } = useToast();
 
   const createCheckoutMutation = useMutation({
-    mutationFn: async (tier: Tier) => {
-      const response = await apiRequest("POST", "/api/create-checkout-session", { tier });
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/create-checkout-session", {});
       return response.json() as Promise<{ url: string }>;
     },
     onSuccess: (data) => {
@@ -33,12 +31,12 @@ export default function Pricing() {
     },
   });
 
-  const handleSubscribe = (tier: Tier) => {
+  const handleSubscribe = () => {
     if (!isAuthenticated) {
       window.location.href = "/api/login";
       return;
     }
-    createCheckoutMutation.mutate(tier);
+    createCheckoutMutation.mutate();
   };
 
   const now = new Date();
@@ -48,70 +46,15 @@ export default function Pricing() {
     (user.subscriptionStatus === "trial" && user.trialEndsAt && new Date(user.trialEndsAt) > now)
   );
 
-  const tiers = [
-    {
-      id: 'basic' as Tier,
-      name: 'Basic',
-      icon: Sparkles,
-      price: 9.99,
-      designs: 5,
-      description: 'Perfect for exploring tattoo ideas',
-      features: [
-        '5 tattoo designs per month',
-        '3 on-skin variations per design',
-        'Print-ready artwork downloads',
-        'Professional stencil templates',
-        'Reference image analysis',
-        'AI-powered prompt enhancement',
-        'High-resolution outputs (1024x1024)',
-      ],
-    },
-    {
-      id: 'pro' as Tier,
-      name: 'Pro',
-      icon: Zap,
-      price: 19.99,
-      designs: 20,
-      description: 'Most popular for serious designers',
-      popular: true,
-      features: [
-        '20 tattoo designs per month',
-        '3 on-skin variations per design',
-        'Print-ready artwork downloads',
-        'Professional stencil templates',
-        'Reference image analysis',
-        'AI-powered prompt enhancement',
-        'High-resolution outputs (1024x1024)',
-      ],
-    },
-    {
-      id: 'unlimited' as Tier,
-      name: 'Unlimited',
-      icon: Infinity,
-      price: 29.99,
-      designs: null,
-      description: 'For unlimited creative freedom',
-      features: [
-        'Unlimited tattoo designs',
-        '3 on-skin variations per design',
-        'Print-ready artwork downloads',
-        'Professional stencil templates',
-        'Reference image analysis',
-        'AI-powered prompt enhancement',
-        'High-resolution outputs (1024x1024)',
-      ],
-    },
-  ];
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5 py-20 px-4">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16">
           <h1 className="text-5xl font-black mb-4 bg-gradient-to-r from-foreground via-primary to-primary bg-clip-text text-transparent">
-            Choose Your Perfect Plan
+            Premium Unlimited Access
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            All plans include a 3-day free trial. No credit card required upfront.
+            Start your 3-day free trial. No credit card required upfront.
           </p>
         </div>
 
@@ -288,98 +231,111 @@ export default function Pricing() {
           </div>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8 mb-12">
-          {tiers.map((tier) => {
-            const Icon = tier.icon;
-            const currentTier = user?.subscriptionTier?.toLowerCase() === tier.id;
+        {/* Single Premium Plan */}
+        <div className="max-w-2xl mx-auto mb-12">
+          <Card className="relative border-primary shadow-2xl shadow-primary/10">
+            <div className="absolute -top-4 left-1/2 -translate-x-1/2">
+              <Badge className="bg-primary text-primary-foreground" data-testid="badge-premium-plan">
+                Premium Access
+              </Badge>
+            </div>
             
-            return (
-              <Card 
-                key={tier.id} 
-                className={`relative ${tier.popular ? 'border-primary shadow-2xl shadow-primary/10 scale-105' : ''}`}
-                data-testid={`card-tier-${tier.id}`}
-              >
-                {tier.popular && (
-                  <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-                    <Badge className="bg-primary text-primary-foreground" data-testid="badge-most-popular">
-                      Most Popular
-                    </Badge>
-                  </div>
-                )}
-                
-                <CardHeader className="text-center pb-8">
-                  <div className="mx-auto mb-4 flex items-center justify-center">
-                    <Icon className={`h-12 w-12 ${tier.popular ? 'text-primary' : 'text-foreground'}`} />
-                  </div>
-                  <CardTitle className="text-3xl mb-2">{tier.name}</CardTitle>
-                  <CardDescription className="text-base">
-                    {tier.description}
-                  </CardDescription>
-                  <div className="mt-6">
-                    <div className="flex items-baseline justify-center gap-2">
-                      <span className="text-4xl font-black text-foreground">
-                        ${tier.price.toFixed(2)}
-                      </span>
-                      <span className="text-muted-foreground">/month</span>
-                    </div>
-                    <p className="text-sm text-primary font-semibold mt-2">
-                      3-day free trial
-                    </p>
-                  </div>
-                </CardHeader>
-                
-                <CardContent className="space-y-3">
-                  {tier.features.map((feature) => (
-                    <div key={feature} className="flex items-start gap-3">
-                      <Check className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
-                      <span className="text-sm text-foreground">{feature}</span>
-                    </div>
-                  ))}
-                </CardContent>
+            <CardHeader className="text-center pb-8">
+              <div className="mx-auto mb-4 flex items-center justify-center">
+                <Infinity className="h-16 w-16 text-primary" />
+              </div>
+              <CardTitle className="text-4xl mb-2">Unlimited Designs</CardTitle>
+              <CardDescription className="text-lg">
+                Create as many tattoo designs as you want
+              </CardDescription>
+              <div className="mt-6">
+                <div className="flex items-baseline justify-center gap-2">
+                  <span className="text-5xl font-black text-foreground">
+                    $19.99
+                  </span>
+                  <span className="text-xl text-muted-foreground">/month</span>
+                </div>
+                <p className="text-base text-primary font-semibold mt-3">
+                  Start with 3-day free trial
+                </p>
+              </div>
+            </CardHeader>
+            
+            <CardContent className="space-y-4 max-w-md mx-auto">
+              <div className="flex items-start gap-3">
+                <Check className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
+                <span className="text-base text-foreground font-medium">Unlimited tattoo designs every month</span>
+              </div>
+              <div className="flex items-start gap-3">
+                <Check className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
+                <span className="text-base text-foreground">3 on-skin variations per design</span>
+              </div>
+              <div className="flex items-start gap-3">
+                <Check className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
+                <span className="text-base text-foreground">Print-ready artwork downloads</span>
+              </div>
+              <div className="flex items-start gap-3">
+                <Check className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
+                <span className="text-base text-foreground">Professional stencil templates</span>
+              </div>
+              <div className="flex items-start gap-3">
+                <Check className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
+                <span className="text-base text-foreground">Reference image analysis</span>
+              </div>
+              <div className="flex items-start gap-3">
+                <Check className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
+                <span className="text-base text-foreground">AI-powered prompt enhancement</span>
+              </div>
+              <div className="flex items-start gap-3">
+                <Check className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
+                <span className="text-base text-foreground">High-resolution outputs (1024x1024)</span>
+              </div>
+            </CardContent>
 
-                <CardFooter className="flex flex-col gap-4 pt-6">
-                  {isLoading ? (
-                    <Button size="lg" className="w-full" disabled data-testid={`button-loading-${tier.id}`}>
+            <CardFooter className="flex flex-col gap-4 pt-8">
+              {isLoading ? (
+                <Button size="lg" className="w-full" disabled data-testid="button-loading-premium">
+                  <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                  Loading...
+                </Button>
+              ) : hasActiveAccess ? (
+                <Button 
+                  size="lg" 
+                  className="w-full" 
+                  variant="secondary"
+                  disabled
+                  data-testid="button-current-plan"
+                >
+                  Current Plan - Active
+                </Button>
+              ) : (
+                <Button 
+                  size="lg" 
+                  className="w-full" 
+                  onClick={handleSubscribe}
+                  disabled={createCheckoutMutation.isPending}
+                  data-testid="button-start-trial"
+                >
+                  {createCheckoutMutation.isPending ? (
+                    <>
                       <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                      Loading...
-                    </Button>
-                  ) : currentTier && hasActiveAccess ? (
-                    <Button 
-                      size="lg" 
-                      className="w-full" 
-                      variant="secondary"
-                      disabled
-                      data-testid={`button-current-plan-${tier.id}`}
-                    >
-                      Current Plan
-                    </Button>
+                      Redirecting...
+                    </>
+                  ) : !isAuthenticated ? (
+                    <>
+                      Sign Up & Start Free Trial
+                      <ArrowRight className="h-5 w-5 ml-2" />
+                    </>
                   ) : (
-                    <Button 
-                      size="lg" 
-                      className="w-full" 
-                      onClick={() => handleSubscribe(tier.id)}
-                      disabled={createCheckoutMutation.isPending}
-                      variant={tier.popular ? "default" : "outline"}
-                      data-testid={`button-select-${tier.id}`}
-                    >
-                      {createCheckoutMutation.isPending ? (
-                        <>
-                          <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                          Redirecting...
-                        </>
-                      ) : !isAuthenticated ? (
-                        "Sign Up & Start Trial"
-                      ) : hasActiveAccess ? (
-                        "Switch Plan"
-                      ) : (
-                        "Start Free Trial"
-                      )}
-                    </Button>
+                    <>
+                      Start Free Trial
+                      <ArrowRight className="h-5 w-5 ml-2" />
+                    </>
                   )}
-                </CardFooter>
-              </Card>
-            );
-          })}
+                </Button>
+              )}
+            </CardFooter>
+          </Card>
         </div>
 
         <div className="mt-12 text-center text-sm text-muted-foreground">

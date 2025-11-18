@@ -288,16 +288,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Stripe subscription management
+  // Stripe subscription management - Single premium plan
   app.post('/api/create-checkout-session', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { tier } = req.body;
-      
-      // Validate tier
-      if (!tier || !['basic', 'pro', 'unlimited'].includes(tier)) {
-        return res.status(400).json({ message: "Invalid tier selected" });
-      }
 
       const user = await storage.getUser(userId);
 
@@ -322,27 +316,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Define tier pricing
-      const tierPricing = {
-        basic: {
-          name: 'AI Tattoo Design Generator - Basic',
-          description: '5 AI-powered tattoo designs per month with print-ready artwork',
-          price: 999, // $9.99
-        },
-        pro: {
-          name: 'AI Tattoo Design Generator - Pro',
-          description: '20 AI-powered tattoo designs per month with print-ready artwork',
-          price: 1999, // $19.99
-        },
-        unlimited: {
-          name: 'AI Tattoo Design Generator - Unlimited',
-          description: 'Unlimited AI-powered tattoo designs with print-ready artwork',
-          price: 2999, // $29.99
-        },
-      };
-
-      const selectedTier = tierPricing[tier as keyof typeof tierPricing];
-
+      // Single premium subscription at $19.99/month
       // Create checkout session for subscription with 3-day trial
       const session = await stripe.checkout.sessions.create({
         customer: customerId,
@@ -352,20 +326,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
           price_data: {
             currency: 'usd',
             product_data: {
-              name: selectedTier.name,
-              description: selectedTier.description,
+              name: 'AI Tattoo Design Generator - Premium',
+              description: 'Unlimited AI-powered tattoo designs with print-ready artwork',
             },
             recurring: {
               interval: 'month',
             },
-            unit_amount: selectedTier.price,
+            unit_amount: 1999, // $19.99
           },
           quantity: 1,
         }],
         subscription_data: {
           trial_period_days: 3,
           metadata: {
-            tier: tier,
+            tier: 'premium',
           },
         },
         success_url: `${req.protocol}://${req.hostname}?session_id={CHECKOUT_SESSION_ID}`,

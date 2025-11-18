@@ -10,30 +10,31 @@ Preferred communication style: Simple, everyday language.
 
 ## Pricing & Business Model
 
-**Tiered Subscription Pricing:**
-- **Basic Tier**: $9.99/month - 5 designs per month
-- **Pro Tier**: $19.99/month - 20 designs per month (Most Popular)
-- **Unlimited Tier**: $29.99/month - Unlimited designs
+**Single Premium Subscription:**
+- **Premium Plan**: $19.99/month - Unlimited AI tattoo designs
+- 3-day free trial (no credit card required during trial)
+- Grace period for failed payments (users retain access during retry period)
 
 **Key Features:**
-- 3-day free trial on all tiers (no credit card required during trial)
-- Grace period for failed payments (users retain access during retry period)
-- Monthly usage resets automatically on billing cycle renewal
+- All active subscribers get unlimited access to AI-powered tattoo generation
 - One "design" = full workflow (generate 3 on-skin options + complete with print/stencil)
+- Complete creative freedom without monthly limits
+- Free Gemini AI generation (via Replit credits)
 
-**Usage Enforcement:**
-- Only initial generation (`/api/generate-initial`) counts toward monthly quota
-- Completion endpoint (`/api/complete-generation`) allows finalizing any generated design, even after reaching monthly limit
-- Idempotency protection prevents re-completing the same design multiple times
-- Tier values normalized to lowercase throughout stack for consistency
-- Usage automatically resets on next billing period via Stripe webhooks
-- Fallback reset logic checks `usageResetDate` if webhook is missed
+**Subscription Management:**
+- New users start with 3-day free trial
+- After trial, users subscribe to premium plan for $19.99/month
+- Active subscribers (status: "active") and trial users (status: "trial") get unlimited access
+- Grace period for failed payments (status: "past_due")
+- Idempotency protection prevents duplicate generation completions
+- Tier metadata stored as "premium" in database for backward compatibility
 
 **User Experience:**
-- Pricing page displays all 3 tiers side-by-side with feature comparison
-- Account page shows current tier, usage progress (X of Y designs used), and next reset date
-- Home page displays remaining designs counter with upgrade prompts
-- All tiers include access to Gemini AI generation (free via Replit credits)
+- Pricing page displays single premium plan with unlimited access
+- Account page shows "Premium (Unlimited)" for active subscribers
+- Home page displays unlimited access message for active users
+- Analytics tracks trial vs active subscriber metrics
+- Owner account (kalsietattoos@gmail.com) has admin access for testing and analytics
 
 ## System Architecture
 

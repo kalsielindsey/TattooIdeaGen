@@ -237,46 +237,30 @@ export const hasRemainingUsage: RequestHandler = async (req, res, next) => {
     return res.status(401).json({ message: "User not found" });
   }
 
-  // Define tier limits (trial users get Pro limit during 3-day trial)
-  const tierLimits: Record<string, number | null> = {
-    basic: 5,
-    pro: 20,
-    unlimited: null, // null means unlimited
-    trial: 20, // Trial users get Pro limit (20 designs) during 3-day trial
-  };
-
-  const tier = (user.subscriptionTier || 'trial').toLowerCase();
-  const limit = tierLimits[tier];
-
-  // If unlimited tier, allow access
-  if (limit === null) {
-    return next();
-  }
-
-  // Reset usage count if usage reset date has passed
   const now = new Date();
-  if (user.usageResetDate && user.usageResetDate <= now) {
-    // Usage period has expired, reset the count
-    await storage.updateUserSubscription(userId, {
-      monthlyUsageCount: '0',
-      usageResetDate: undefined, // Will be set on next subscription update
-    });
+  const status = user.subscriptionStatus?.toLowerCase() || 'trial';
+
+  // All active subscribers and trial users get unlimited access
+  // Allow access if:
+  // 1. Active subscription (unlimited)
+  // 2. Trial period hasn't expired (unlimited during trial)
+  // 3. Past_due (grace period) AND grace period hasn't expired (unlimited during grace)
+  if (
+    status === "active" ||
+    (status === "trial" && user.trialEndsAt && user.trialEndsAt > now) ||
+    (status === "past_due" && user.subscriptionEndsAt && user.subscriptionEndsAt > now)
+  ) {
     return next();
   }
 
-  // Check if user has exceeded their limit
-  const currentUsage = parseInt(user.monthlyUsageCount || '0', 10);
-  if (currentUsage >= limit) {
-    return res.status(403).json({ 
-      message: "Monthly design limit reached. Upgrade your plan for more designs.",
-      currentUsage,
-      limit,
-      tier,
-      resetDate: user.usageResetDate,
-    });
-  }
-
-  return next();
+  // Subscription required or trial expired
+  return res.status(403).json({ 
+    message: status === "trial" 
+      ? "Free trial expired. Subscribe to continue creating designs."
+      : "Active subscription required to create designs.",
+    subscriptionStatus: status,
+    trialEnded: status === "trial" && user.trialEndsAt && user.trialEndsAt <= now
+  });
 };
 
 // Middleware to check if user is admin (only kalsietattoos@gmail.com)

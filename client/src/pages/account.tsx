@@ -162,25 +162,11 @@ export default function Account() {
 
   const status = getStatusDisplay();
 
-  const getTierInfo = () => {
-    if (!user.subscriptionTier) {
-      return null;
-    }
-    const tier = user.subscriptionTier.toLowerCase();
-    const tierLimits: Record<string, { name: string; limit: number | null; icon: typeof Sparkles; price: number }> = {
-      basic: { name: 'Basic', limit: 5, icon: Sparkles, price: 9.99 },
-      pro: { name: 'Pro', limit: 20, icon: Zap, price: 19.99 },
-      unlimited: { name: 'Unlimited', limit: null, icon: Infinity, price: 29.99 },
-    };
-    return tierLimits[tier] || null;
-  };
-
-  const tierInfo = getTierInfo();
-  const currentUsage = parseInt(user.monthlyUsageCount || '0', 10);
+  // Single premium tier - all active subscribers have unlimited access
+  const hasActiveSubscription = user.subscriptionStatus === "active" || 
+    (user.subscriptionStatus === "trial" && user.trialEndsAt && new Date(user.trialEndsAt) > new Date());
+  
   const isAdmin = user.email === 'kalsietattoos@gmail.com';
-  const usageLimit = tierInfo?.limit ?? null;
-  const usagePercentage = usageLimit ? Math.min((currentUsage / usageLimit) * 100, 100) : 0;
-  const usageResetDate = user.usageResetDate ? new Date(user.usageResetDate) : null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5 py-20 px-4">
@@ -282,85 +268,25 @@ export default function Account() {
           </CardContent>
         </Card>
 
-        {tierInfo && (
+        {/* Premium Plan Info - Show only for active subscribers */}
+        {hasActiveSubscription && (
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <tierInfo.icon className="h-6 w-6 text-primary" />
-                  <div>
-                    <CardTitle data-testid="text-tier-name">{tierInfo.name} Plan</CardTitle>
-                    <CardDescription>${tierInfo.price}/month</CardDescription>
-                  </div>
+              <div className="flex items-center gap-3">
+                <Infinity className="h-6 w-6 text-primary" />
+                <div>
+                  <CardTitle data-testid="text-tier-name">Premium (Unlimited)</CardTitle>
+                  <CardDescription>$19.99/month - Unlimited designs</CardDescription>
                 </div>
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={() => window.location.href = "/pricing"}
-                  data-testid="button-change-plan"
-                >
-                  <TrendingUp className="h-4 w-4 mr-2" />
-                  Change Plan
-                </Button>
               </div>
             </CardHeader>
-            <CardContent className="space-y-4">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm font-medium" data-testid="text-usage-label">
-                  {usageLimit ? `${currentUsage} of ${usageLimit} designs used` : `${currentUsage} designs used`}
-                </p>
-                {usageResetDate && (
-                  <p className="text-xs text-muted-foreground" data-testid="text-usage-reset">
-                    Resets {format(usageResetDate, "MMM d, yyyy")}
-                  </p>
-                )}
+            <CardContent>
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <CheckCircle2 className="h-4 w-4 text-primary" />
+                <span data-testid="text-unlimited-access">Create unlimited AI tattoo designs</span>
               </div>
-              {usageLimit && (
-                <Progress 
-                  value={usagePercentage} 
-                  className="h-2"
-                  data-testid="progress-usage"
-                />
-              )}
-              {!usageLimit && (
-                <p className="text-xs text-muted-foreground" data-testid="text-unlimited-usage">
-                  Unlimited generations available
-                </p>
-              )}
-            </div>
-            
-            {usageLimit && currentUsage >= usageLimit && (
-              <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-md">
-                <p className="text-sm text-destructive font-medium mb-2" data-testid="text-limit-reached">
-                  Monthly limit reached
-                </p>
-                <p className="text-xs text-muted-foreground mb-3">
-                  Upgrade to continue creating designs or wait until your limit resets.
-                </p>
-                <Button 
-                  size="sm" 
-                  className="w-full"
-                  onClick={() => window.location.href = "/pricing"}
-                  data-testid="button-upgrade"
-                >
-                  Upgrade Plan
-                </Button>
-              </div>
-            )}
-
-            {usageLimit && currentUsage >= usageLimit * 0.8 && currentUsage < usageLimit && (
-              <div className="p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-md">
-                <p className="text-sm text-yellow-700 dark:text-yellow-500 font-medium" data-testid="text-usage-warning">
-                  {usageLimit - currentUsage} design{usageLimit - currentUsage !== 1 ? 's' : ''} remaining
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Consider upgrading to avoid interruptions.
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
         )}
 
         <Card>
