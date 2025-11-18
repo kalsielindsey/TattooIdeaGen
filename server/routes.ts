@@ -524,6 +524,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete('/api/admin/users/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const userIdToDelete = req.params.id;
+
+      // Prevent admin from deleting themselves
+      const adminUserId = (req as any).user.claims.sub;
+      if (userIdToDelete === adminUserId) {
+        return res.status(400).json({ message: "You cannot delete your own account" });
+      }
+
+      // Get user to check for Stripe subscription
+      const user = await storage.getUser(userIdToDelete);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Cancel Stripe subscription if active
+      if (user.stripeSubscriptionId) {
+        try {
+          await stripe.subscriptions.cancel(user.stripeSubscriptionId);
+          console.log(`Canceled Stripe subscription ${user.stripeSubscriptionId} for user ${userIdToDelete}`);
+        } catch (stripeError: any) {
+          console.error('Error canceling Stripe subscription:', stripeError);
+          // Continue with deletion even if Stripe cancellation fails
+          // The subscription might already be canceled or inactive
+        }
+      }
+
+      // Delete user and all related data
+      await storage.deleteUser(userIdToDelete);
+
+      console.log(`Successfully deleted user ${userIdToDelete} (${user.email})`);
+      res.json({ message: "User deleted successfully" });
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      res.status(500).json({ message: 'Failed to delete user' });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

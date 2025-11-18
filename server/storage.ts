@@ -40,6 +40,8 @@ export interface IStorage {
     printImageUrl: string, 
     stencilImageUrl: string
   ): Promise<TattooGeneration>;
+  // Admin operations
+  deleteUser(userId: string): Promise<void>;
   // Analytics operations (admin only)
   getAllUsers(): Promise<User[]>;
   getUserCount(): Promise<number>;
@@ -176,6 +178,22 @@ export class DatabaseStorage implements IStorage {
     }
 
     return generation;
+  }
+
+  // Admin operations
+  async deleteUser(userId: string): Promise<void> {
+    // Delete user and all related data in a transaction
+    await db.transaction(async (tx) => {
+      // First, delete all tattoo generations for this user
+      await tx
+        .delete(tattooGenerations)
+        .where(eq(tattooGenerations.userId, userId));
+      
+      // Then delete the user
+      await tx
+        .delete(users)
+        .where(eq(users.id, userId));
+    });
   }
 
   // Analytics operations (admin only)

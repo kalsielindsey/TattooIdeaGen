@@ -1,14 +1,26 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, Users, TrendingUp, Sparkles, Zap, Infinity, CheckCircle2, Crown, XCircle, AlertCircle } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Loader2, Users, TrendingUp, Sparkles, Zap, Infinity, CheckCircle2, Crown, XCircle, AlertCircle, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
 import type { User } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation } from "wouter";
-import { queryClient } from "@/lib/queryClient";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface AnalyticsOverview {
   totalUsers: number;
@@ -20,6 +32,7 @@ interface AnalyticsOverview {
 export default function Analytics() {
   const { user, isLoading: authLoading, isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
   
   // Derive admin status (only if authenticated)
   const isAdmin = isAuthenticated && user?.email === 'kalsietattoos@gmail.com';
@@ -35,6 +48,34 @@ export default function Analytics() {
     queryKey: ['/api/admin/analytics/users'],
     enabled: isAuthenticated && isAdmin, // Only fetch if authenticated and admin
     retry: false,
+  });
+
+  // Delete user mutation
+  const deleteUserMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      const response = await apiRequest("DELETE", `/api/admin/users/${userId}`);
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({ message: "Failed to delete user" }));
+        throw new Error(error.message || "Failed to delete user");
+      }
+      return response.json();
+    },
+    onSuccess: (data, userId) => {
+      // Invalidate and refetch
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/analytics/overview'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/analytics/users'] });
+      toast({
+        title: "User deleted",
+        description: "The user and all their data have been permanently deleted.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Delete failed",
+        description: error.message || "Failed to delete user. Please try again.",
+        variant: "destructive",
+      });
+    },
   });
 
   // Show loading state while checking auth
@@ -341,33 +382,86 @@ export default function Analytics() {
                     <th className="text-left py-3 px-4 font-semibold text-sm">Name</th>
                     <th className="text-left py-3 px-4 font-semibold text-sm">Sign-up Date</th>
                     <th className="text-left py-3 px-4 font-semibold text-sm">Status</th>
+                    <th className="text-left py-3 px-4 font-semibold text-sm">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map((user) => (
-                    <tr 
-                      key={user.id} 
-                      className="border-b border-border/50 hover-elevate"
-                      data-testid={`row-user-${user.id}`}
-                    >
-                      <td className="py-3 px-4 text-sm" data-testid={`text-email-${user.id}`}>
-                        {user.email}
-                      </td>
-                      <td className="py-3 px-4 text-sm" data-testid={`text-name-${user.id}`}>
-                        {user.firstName} {user.lastName}
-                      </td>
-                      <td className="py-3 px-4 text-sm text-muted-foreground" data-testid={`text-date-${user.id}`}>
-                        {user.createdAt ? format(new Date(user.createdAt), 'MMM dd, yyyy') : 'N/A'}
-                      </td>
-                      <td className="py-3 px-4" data-testid={`badge-status-${user.id}`}>
-                        <Badge variant={getStatusBadgeVariant(user.subscriptionStatus || 'trial')} className="gap-1">
-                          {getStatusIcon(user.subscriptionStatus || 'trial')}
-                          {(user.subscriptionStatus || 'trial').charAt(0).toUpperCase() + 
-                            (user.subscriptionStatus || 'trial').slice(1).replace('_', ' ')}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
+                  {users.map((userRow) => {
+                    const isCurrentUser = userRow.id === user?.id;
+                    return (
+                      <tr 
+                        key={userRow.id} 
+                        className="border-b border-border/50 hover-elevate"
+                        data-testid={`row-user-${userRow.id}`}
+                      >
+                        <td className="py-3 px-4 text-sm" data-testid={`text-email-${userRow.id}`}>
+                          {userRow.email}
+                        </td>
+                        <td className="py-3 px-4 text-sm" data-testid={`text-name-${userRow.id}`}>
+                          {userRow.firstName} {userRow.lastName}
+                        </td>
+                        <td className="py-3 px-4 text-sm text-muted-foreground" data-testid={`text-date-${userRow.id}`}>
+                          {userRow.createdAt ? format(new Date(userRow.createdAt), 'MMM dd, yyyy') : 'N/A'}
+                        </td>
+                        <td className="py-3 px-4" data-testid={`badge-status-${userRow.id}`}>
+                          <Badge variant={getStatusBadgeVariant(userRow.subscriptionStatus || 'trial')} className="gap-1">
+                            {getStatusIcon(userRow.subscriptionStatus || 'trial')}
+                            {(userRow.subscriptionStatus || 'trial').charAt(0).toUpperCase() + 
+                              (userRow.subscriptionStatus || 'trial').slice(1).replace('_', ' ')}
+                          </Badge>
+                        </td>
+                        <td className="py-3 px-4">
+                          {!isCurrentUser && (
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={deleteUserMutation.isPending}
+                                  data-testid={`button-delete-${userRow.id}`}
+                                >
+                                  <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Delete user account?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    This will permanently delete <strong>{userRow.email}</strong> and all their data, including:
+                                    <ul className="list-disc list-inside mt-2 space-y-1">
+                                      <li>All tattoo generations</li>
+                                      <li>Stripe subscription (if active)</li>
+                                      <li>User profile information</li>
+                                    </ul>
+                                    <p className="mt-2 font-semibold text-destructive">This action cannot be undone.</p>
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel data-testid={`button-cancel-delete-${userRow.id}`}>
+                                    Cancel
+                                  </AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => deleteUserMutation.mutate(userRow.id)}
+                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                    data-testid={`button-confirm-delete-${userRow.id}`}
+                                  >
+                                    {deleteUserMutation.isPending ? (
+                                      <>
+                                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                        Deleting...
+                                      </>
+                                    ) : (
+                                      "Delete User"
+                                    )}
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
