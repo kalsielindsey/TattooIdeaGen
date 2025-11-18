@@ -71,6 +71,7 @@ async function upsertUser(
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
     subscriptionStatus: existingUser?.subscriptionStatus || "trial",
+    subscriptionTier: existingUser?.subscriptionTier || null,
     trialEndsAt: existingUser?.trialEndsAt || trialEndsAt,
   });
 }

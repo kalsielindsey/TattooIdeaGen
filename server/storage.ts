@@ -13,6 +13,7 @@ export interface IStorage {
   // User operations (required for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  updateUserProfile(userId: string, data: { firstName: string; lastName: string }): Promise<User>;
   // Subscription operations
   updateUserSubscription(
     userId: string,
@@ -58,15 +59,37 @@ export class DatabaseStorage implements IStorage {
       .insert(users)
       .values(userData)
       .onConflictDoUpdate({
-        target: users.email,
+        target: users.id,
         set: {
+          email: userData.email,
           firstName: userData.firstName,
           lastName: userData.lastName,
           profileImageUrl: userData.profileImageUrl,
+          subscriptionStatus: userData.subscriptionStatus,
+          subscriptionTier: userData.subscriptionTier,
+          trialEndsAt: userData.trialEndsAt,
           updatedAt: new Date(),
         },
       })
       .returning();
+    return user;
+  }
+
+  async updateUserProfile(userId: string, data: { firstName: string; lastName: string }): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        firstName: data.firstName,
+        lastName: data.lastName,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    
+    if (!user) {
+      throw new Error("User not found");
+    }
+    
     return user;
   }
 

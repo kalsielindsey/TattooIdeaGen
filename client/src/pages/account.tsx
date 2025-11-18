@@ -2,13 +2,63 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
-import { Loader2, Crown, Calendar, CheckCircle2, XCircle, AlertCircle, Sparkles, Zap, Infinity, TrendingUp, BarChart3 } from "lucide-react";
+import { Loader2, Crown, Calendar, CheckCircle2, XCircle, AlertCircle, Sparkles, Zap, Infinity, TrendingUp, BarChart3, Save, Home } from "lucide-react";
 import { format } from "date-fns";
 import { Link } from "wouter";
+import { useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { useState, useEffect } from "react";
 
 export default function Account() {
   const { user, isLoading } = useAuth();
+  const { toast } = useToast();
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+
+  // Initialize form fields when user data loads
+  useEffect(() => {
+    if (user) {
+      setFirstName(user.firstName || "");
+      setLastName(user.lastName || "");
+    }
+  }, [user]);
+
+  const updateProfileMutation = useMutation({
+    mutationFn: async (data: { firstName: string; lastName: string }) => {
+      const response = await apiRequest("PATCH", "/api/user/profile", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({
+        title: "Profile updated",
+        description: "Your profile has been updated successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Update failed",
+        description: error.message || "Failed to update profile. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSaveProfile = () => {
+    if (!firstName.trim() || !lastName.trim()) {
+      toast({
+        title: "Validation error",
+        description: "First name and last name are required.",
+        variant: "destructive",
+      });
+      return;
+    }
+    updateProfileMutation.mutate({ firstName, lastName });
+  };
 
   if (isLoading) {
     return (
@@ -132,6 +182,14 @@ export default function Account() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5 py-20 px-4">
       <div className="max-w-3xl mx-auto space-y-6">
+        <div className="flex items-center justify-between mb-8">
+          <Link href="/">
+            <Button variant="outline" size="sm" data-testid="button-back-home">
+              <Home className="h-4 w-4 mr-2" />
+              Back to Home
+            </Button>
+          </Link>
+        </div>
         <div className="text-center mb-8">
           <h1 className="text-4xl font-black mb-2" data-testid="heading-account">Account Settings</h1>
           <p className="text-muted-foreground" data-testid="text-email">{user.email}</p>
@@ -303,22 +361,53 @@ export default function Account() {
         <Card>
           <CardHeader>
             <CardTitle>Profile Information</CardTitle>
+            <CardDescription>Update your personal information</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="text-sm text-muted-foreground">First Name</p>
-                <p className="font-medium" data-testid="text-first-name">{user.firstName || "Not provided"}</p>
+              <div className="space-y-2">
+                <Label htmlFor="firstName">First Name</Label>
+                <Input
+                  id="firstName"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  placeholder="Enter first name"
+                  data-testid="input-first-name"
+                />
               </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Last Name</p>
-                <p className="font-medium" data-testid="text-last-name">{user.lastName || "Not provided"}</p>
+              <div className="space-y-2">
+                <Label htmlFor="lastName">Last Name</Label>
+                <Input
+                  id="lastName"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  placeholder="Enter last name"
+                  data-testid="input-last-name"
+                />
               </div>
             </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Email</p>
-              <p className="font-medium" data-testid="text-profile-email">{user.email}</p>
+            <div className="space-y-2">
+              <Label>Email</Label>
+              <p className="text-sm font-medium text-muted-foreground" data-testid="text-profile-email">{user.email}</p>
             </div>
+            <Button
+              onClick={handleSaveProfile}
+              disabled={updateProfileMutation.isPending}
+              className="w-full"
+              data-testid="button-save-profile"
+            >
+              {updateProfileMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Save className="h-4 w-4 mr-2" />
+                  Save Profile
+                </>
+              )}
+            </Button>
           </CardContent>
         </Card>
 
