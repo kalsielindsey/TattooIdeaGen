@@ -12,8 +12,9 @@ Preferred communication style: Simple, everyday language.
 
 **Single Premium Subscription:**
 - **Premium Plan**: $19.99/month - Unlimited AI tattoo designs
-- 3-day free trial (no credit card required during trial)
+- 3-day free trial (card required upfront, not charged until trial ends)
 - Grace period for failed payments (users retain access during retry period)
+- Users can cancel anytime via account page (retain access until billing period ends)
 
 **Key Features:**
 - All active subscribers get unlimited access to AI-powered tattoo generation

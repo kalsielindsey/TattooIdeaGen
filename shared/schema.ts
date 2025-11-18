@@ -26,6 +26,7 @@ export const users = pgTable("users", {
   stripeSubscriptionId: varchar("stripe_subscription_id"),
   subscriptionStatus: varchar("subscription_status"), // "trial", "active", "past_due", "canceled", "incomplete"
   subscriptionTier: varchar("subscription_tier").default("pro"), // "basic", "pro", "unlimited"
+  cancelAtPeriodEnd: varchar("cancel_at_period_end").default("false"), // "true" if subscription will cancel at end of period
   trialEndsAt: timestamp("trial_ends_at"),
   subscriptionEndsAt: timestamp("subscription_ends_at"),
   // Usage tracking for tiered limits

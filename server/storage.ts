@@ -22,6 +22,7 @@ export interface IStorage {
       stripeSubscriptionId?: string;
       subscriptionStatus?: string;
       subscriptionTier?: string;
+      cancelAtPeriodEnd?: string;
       trialEndsAt?: Date | null;
       subscriptionEndsAt?: Date | null;
       monthlyUsageCount?: string;
@@ -100,6 +101,7 @@ export class DatabaseStorage implements IStorage {
       stripeSubscriptionId?: string;
       subscriptionStatus?: string;
       subscriptionTier?: string;
+      cancelAtPeriodEnd?: string;
       trialEndsAt?: Date | null;
       subscriptionEndsAt?: Date | null;
       monthlyUsageCount?: string;

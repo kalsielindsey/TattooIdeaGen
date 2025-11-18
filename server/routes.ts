@@ -373,19 +373,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         cancel_at_period_end: true,
       });
 
-      // Update user record
+      const periodEnd = (subscription as any).current_period_end;
+
+      // Update user record - keep status as 'active' so they retain access until period end
+      // Set cancelAtPeriodEnd flag so UI can show appropriate messaging
       await storage.updateUserSubscription(userId, {
-        subscriptionStatus: 'canceled',
-        subscriptionEndsAt: subscription.current_period_end 
-          ? new Date(subscription.current_period_end * 1000) 
+        subscriptionStatus: 'active', // Keep active status so user retains access
+        cancelAtPeriodEnd: 'true', // Mark subscription as scheduled for cancellation
+        subscriptionEndsAt: periodEnd 
+          ? new Date(periodEnd * 1000) 
           : undefined,
       });
 
       res.json({ 
-        message: "Subscription canceled successfully",
-        endsAt: subscription.current_period_end 
-          ? new Date(subscription.current_period_end * 1000) 
+        message: "Subscription will be canceled at the end of your billing period",
+        endsAt: periodEnd 
+          ? new Date(periodEnd * 1000) 
           : null,
+        cancelAtPeriodEnd: true,
       });
     } catch (error: any) {
       console.error("Error canceling subscription:", error);

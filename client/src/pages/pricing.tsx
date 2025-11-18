@@ -54,7 +54,7 @@ export default function Pricing() {
             Premium Unlimited Access
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Start your 3-day free trial. No credit card required upfront.
+            Start your 3-day free trial. Card required but not charged until trial ends.
           </p>
         </div>
 
@@ -222,7 +222,7 @@ export default function Pricing() {
             </div>
             <div className="flex items-center justify-center gap-3 p-4 rounded-lg bg-card/50 border border-border/50">
               <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" />
-              <span className="text-sm font-medium text-foreground">No credit card required</span>
+              <span className="text-sm font-medium text-foreground">No charge until trial ends</span>
             </div>
             <div className="flex items-center justify-center gap-3 p-4 rounded-lg bg-card/50 border border-border/50">
               <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" />

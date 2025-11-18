@@ -4,6 +4,17 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { useAuth } from "@/hooks/useAuth";
 import { Loader2, Crown, Calendar, CheckCircle2, XCircle, AlertCircle, Sparkles, Zap, Infinity, TrendingUp, BarChart3, Save, Home } from "lucide-react";
 import { format } from "date-fns";
@@ -43,6 +54,29 @@ export default function Account() {
       toast({
         title: "Update failed",
         description: error.message || "Failed to update profile. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const cancelSubscriptionMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/cancel-subscription", {});
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({
+        title: "Subscription canceled",
+        description: data.endsAt 
+          ? `You'll have access until ${format(new Date(data.endsAt), "MMMM d, yyyy")}`
+          : "Your subscription has been canceled.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Cancellation failed",
+        description: error.message || "Failed to cancel subscription. Please try again.",
         variant: "destructive",
       });
     },
@@ -97,6 +131,15 @@ export default function Account() {
 
     switch (user.subscriptionStatus) {
       case "active":
+        // Check if subscription is scheduled for cancellation
+        if (user.cancelAtPeriodEnd === 'true' && subscriptionEndsAt) {
+          return {
+            icon: <AlertCircle className="h-6 w-6 text-yellow-500" data-testid="icon-status-canceling" />,
+            label: "Cancellation Scheduled",
+            description: `Your subscription will end on ${format(subscriptionEndsAt, "MMMM d, yyyy")}. You'll keep full access until then.`,
+            variant: "default" as const,
+          };
+        }
         return {
           icon: <CheckCircle2 className="h-6 w-6 text-green-500" data-testid="icon-status-active" />,
           label: "Active Subscription",
@@ -254,6 +297,47 @@ export default function Account() {
                   </Button>
                 )}
               </div>
+            )}
+
+            {user.subscriptionStatus === "active" && user.cancelAtPeriodEnd !== 'true' && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button 
+                    variant="outline" 
+                    className="w-full"
+                    disabled={cancelSubscriptionMutation.isPending}
+                    data-testid="button-cancel-subscription"
+                  >
+                    {cancelSubscriptionMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Canceling...
+                      </>
+                    ) : (
+                      "Cancel Subscription"
+                    )}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Cancel your subscription?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      You'll keep access until the end of your current billing period. After that, you won't be charged again.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel data-testid="button-cancel-dialog-cancel">
+                      Keep Subscription
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={() => cancelSubscriptionMutation.mutate()}
+                      data-testid="button-cancel-dialog-confirm"
+                    >
+                      Yes, Cancel Subscription
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             )}
 
             {!["active", "past_due"].includes(user.subscriptionStatus || "") && (
