@@ -317,11 +317,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Single premium subscription at $19.99/month
-      // Create checkout session for subscription with 3-day trial
+      // Create checkout session for subscription with 3-day trial (card required upfront)
       const session = await stripe.checkout.sessions.create({
         customer: customerId,
         mode: 'subscription',
         payment_method_types: ['card'],
+        payment_method_collection: 'always', // Require card upfront to prevent trial abuse
         line_items: [{
           price_data: {
             currency: 'usd',
@@ -349,6 +350,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ url: session.url });
     } catch (error: any) {
       console.error("Error creating checkout session:", error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Cancel subscription endpoint
+  app.post('/api/cancel-subscription', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      if (!user.stripeSubscriptionId) {
+        return res.status(400).json({ message: "No active subscription found" });
+      }
+
+      // Cancel the subscription at period end (user keeps access until end of billing period)
+      const subscription = await stripe.subscriptions.update(user.stripeSubscriptionId, {
+        cancel_at_period_end: true,
+      });
+
+      // Update user record
+      await storage.updateUserSubscription(userId, {
+        subscriptionStatus: 'canceled',
+        subscriptionEndsAt: subscription.current_period_end 
+          ? new Date(subscription.current_period_end * 1000) 
+          : undefined,
+      });
+
+      res.json({ 
+        message: "Subscription canceled successfully",
+        endsAt: subscription.current_period_end 
+          ? new Date(subscription.current_period_end * 1000) 
+          : null,
+      });
+    } catch (error: any) {
+      console.error("Error canceling subscription:", error);
       res.status(500).json({ message: error.message });
     }
   });
