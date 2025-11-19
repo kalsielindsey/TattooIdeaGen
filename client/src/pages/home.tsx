@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { Upload, Loader2, Download, X, ImagePlus, Check, Lock, CheckCircle2 } from "lucide-react";
+import { Upload, Loader2, Download, X, ImagePlus, Check, Lock, CheckCircle2, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
@@ -11,14 +11,25 @@ import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
 import { isUnauthorizedError, isForbiddenError } from "@/lib/authUtils";
 
+// Type for a batch of 3 options
+interface OptionBatch {
+  id: string;
+  option1: string;
+  option2: string;
+  option3: string;
+  timestamp: number;
+}
+
 export default function Home() {
   const [prompt, setPrompt] = useState("");
   const [referenceFiles, setReferenceFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   
-  // Two-step workflow state
+  // Two-step workflow state with support for multiple batches
   const [initialGeneration, setInitialGeneration] = useState<TattooGeneration | null>(null);
+  const [optionBatches, setOptionBatches] = useState<OptionBatch[]>([]);
+  const [currentBatchIndex, setCurrentBatchIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [finalResult, setFinalResult] = useState<TattooGeneration | null>(null);
   
@@ -39,9 +50,21 @@ export default function Home() {
     },
     onSuccess: (data) => {
       setInitialGeneration(data);
+      
+      // Add this batch to the list
+      const newBatch: OptionBatch = {
+        id: data.id,
+        option1: data.onSkinOption1,
+        option2: data.onSkinOption2,
+        option3: data.onSkinOption3,
+        timestamp: Date.now(),
+      };
+      setOptionBatches([newBatch]);
+      setCurrentBatchIndex(0);
+      
       toast({
         title: "Variations Ready!",
-        description: "Choose your favorite on-skin design.",
+        description: "Choose your favorite on-skin design or regenerate for new options.",
       });
     },
     onError: (error: Error) => {
@@ -166,6 +189,75 @@ export default function Home() {
     enhancePromptMutation.mutate(prompt.trim());
   };
 
+  // Regenerate: Generate new batch of 3 options
+  const regenerateOptionsMutation = useMutation({
+    mutationFn: async () => {
+      const formData = new FormData();
+      formData.append("prompt", prompt.trim());
+      referenceFiles.forEach((file) => {
+        formData.append("referenceImages", file);
+      });
+
+      const response = await apiFormDataRequest("POST", "/api/generate-initial", formData);
+      return response.json() as Promise<TattooGeneration>;
+    },
+    onSuccess: (data) => {
+      // Add new batch to the list
+      const newBatch: OptionBatch = {
+        id: data.id,
+        option1: data.onSkinOption1,
+        option2: data.onSkinOption2,
+        option3: data.onSkinOption3,
+        timestamp: Date.now(),
+      };
+      setOptionBatches(prev => [...prev, newBatch]);
+      setCurrentBatchIndex(prev => prev + 1);
+      
+      toast({
+        title: "New Variations Generated!",
+        description: "Browse between batches to compare options.",
+      });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Please Log In",
+          description: "You need to be logged in to regenerate designs.",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 2000);
+        return;
+      }
+      if (isForbiddenError(error)) {
+        queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+        toast({
+          title: "Subscription Required",
+          description: "Please subscribe to regenerate designs.",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/pricing", 2000);
+        return;
+      }
+      toast({
+        title: "Regeneration Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleRegenerateOptions = () => {
+    if (!prompt.trim()) {
+      toast({
+        title: "Cannot Regenerate",
+        description: "Original prompt is missing.",
+        variant: "destructive",
+      });
+      return;
+    }
+    regenerateOptionsMutation.mutate();
+  };
+
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(true);
@@ -229,6 +321,8 @@ export default function Home() {
     
     // Reset state for new generation
     setInitialGeneration(null);
+    setOptionBatches([]);
+    setCurrentBatchIndex(0);
     setSelectedOption(null);
     setFinalResult(null);
     
@@ -240,9 +334,11 @@ export default function Home() {
 
   const handleSelectOption = (option: string) => {
     setSelectedOption(option);
-    if (initialGeneration) {
+    // Use the generation ID from the current batch
+    const currentBatch = optionBatches[currentBatchIndex];
+    if (currentBatch) {
       completeGenerationMutation.mutate({
-        generationId: initialGeneration.id,
+        generationId: currentBatch.id,
         option: option,
       });
     }
@@ -271,6 +367,8 @@ export default function Home() {
 
   const handleStartOver = () => {
     setInitialGeneration(null);
+    setOptionBatches([]);
+    setCurrentBatchIndex(0);
     setSelectedOption(null);
     setFinalResult(null);
     setPrompt("");
@@ -512,7 +610,7 @@ export default function Home() {
             )}
 
             {/* Loading overlay */}
-            {(initialGenerationMutation.isPending || completeGenerationMutation.isPending) && (
+            {(initialGenerationMutation.isPending || completeGenerationMutation.isPending || regenerateOptionsMutation.isPending) && (
               <div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50">
                 <div className="text-center">
                   <div className="flex gap-2 justify-center mb-6">
@@ -522,6 +620,7 @@ export default function Home() {
                   </div>
                   <p className="text-lg font-medium" style={{ fontFamily: 'var(--font-serif)' }}>
                     {initialGenerationMutation.isPending && "Generating on-skin variations..."}
+                    {regenerateOptionsMutation.isPending && "Generating new batch of variations..."}
                     {completeGenerationMutation.isPending && "Creating print and stencil versions..."}
                   </p>
                   <p className="text-sm text-muted-foreground mt-2">
@@ -532,69 +631,122 @@ export default function Home() {
             )}
 
             {/* Step 1: Show 3 on-skin options for selection */}
-            {initialGeneration && !finalResult && (
-              <div className="max-w-7xl mx-auto">
-                <div className="text-center mb-8">
-                  <h2 className="text-2xl font-bold mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
-                    Choose Your Favorite Design
-                  </h2>
-                  <p className="text-muted-foreground">
-                    Click on the design you like best to generate print-ready and stencil versions
-                  </p>
-                </div>
-
-                <div className="grid lg:grid-cols-3 gap-6 mb-8">
-                  {[
-                    { option: "1", url: initialGeneration.onSkinOption1 },
-                    { option: "2", url: initialGeneration.onSkinOption2 },
-                    { option: "3", url: initialGeneration.onSkinOption3 },
-                  ].map((item, index) => (
-                    <Card 
-                      key={index} 
-                      className={`overflow-hidden cursor-pointer transition-all ${
-                        selectedOption === item.option 
-                          ? "ring-4 ring-primary shadow-[0_0_30px_rgba(255,20,147,0.5)]" 
-                          : "hover-elevate hover:scale-[1.02]"
-                      }`}
-                      onClick={() => !selectedOption && handleSelectOption(item.option)}
-                      data-testid={`option-card-${index}`}
-                    >
-                      <div className="relative aspect-square">
-                        <img
-                          src={item.url}
-                          alt={`On-skin option ${item.option}`}
-                          className="w-full h-full object-cover"
-                          data-testid={`option-image-${index}`}
-                        />
-                        {selectedOption === item.option && (
-                          <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
-                            <div className="bg-primary rounded-full p-4">
-                              <Check className="w-8 h-8 text-primary-foreground" />
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                      <div className="bg-card p-4 text-center">
-                        <p className="text-sm font-semibold uppercase tracking-wide" style={{ fontFamily: 'var(--font-serif)' }}>
-                          Option {item.option}
+            {initialGeneration && !finalResult && optionBatches.length > 0 && (() => {
+              const currentBatch = optionBatches[currentBatchIndex];
+              if (!currentBatch) return null;
+              
+              const currentOptions = [
+                { option: "1", url: currentBatch.option1 },
+                { option: "2", url: currentBatch.option2 },
+                { option: "3", url: currentBatch.option3 },
+              ];
+              
+              return (
+                <div className="max-w-7xl mx-auto">
+                  <div className="text-center mb-8">
+                    <h2 className="text-2xl font-bold mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
+                      Choose Your Favorite Design
+                    </h2>
+                    <p className="text-muted-foreground">
+                      Click on the design you like best to generate print-ready and stencil versions
+                    </p>
+                    
+                    {/* Batch navigation */}
+                    {optionBatches.length > 1 && (
+                      <div className="flex items-center justify-center gap-4 mt-4">
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          onClick={() => setCurrentBatchIndex(prev => Math.max(0, prev - 1))}
+                          disabled={currentBatchIndex === 0}
+                          data-testid="button-batch-prev"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </Button>
+                        <p className="text-sm text-muted-foreground">
+                          Batch {currentBatchIndex + 1} of {optionBatches.length}
                         </p>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          onClick={() => setCurrentBatchIndex(prev => Math.min(optionBatches.length - 1, prev + 1))}
+                          disabled={currentBatchIndex === optionBatches.length - 1}
+                          data-testid="button-batch-next"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </Button>
                       </div>
-                    </Card>
-                  ))}
-                </div>
+                    )}
+                  </div>
 
-                <div className="flex justify-center">
-                  <Button
-                    onClick={handleStartOver}
-                    variant="outline"
-                    className="px-8"
-                    data-testid="button-start-over"
-                  >
-                    Start Over
-                  </Button>
+                  <div className="grid lg:grid-cols-3 gap-6 mb-8">
+                    {currentOptions.map((item, index) => (
+                      <Card 
+                        key={index} 
+                        className={`overflow-hidden cursor-pointer transition-all ${
+                          selectedOption === item.option 
+                            ? "ring-4 ring-primary shadow-[0_0_30px_rgba(255,20,147,0.5)]" 
+                            : "hover-elevate hover:scale-[1.02]"
+                        }`}
+                        onClick={() => !selectedOption && handleSelectOption(item.option)}
+                        data-testid={`option-card-${index}`}
+                      >
+                        <div className="relative aspect-square">
+                          <img
+                            src={item.url}
+                            alt={`On-skin option ${item.option}`}
+                            className="w-full h-full object-cover"
+                            data-testid={`option-image-${index}`}
+                          />
+                          {selectedOption === item.option && (
+                            <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
+                              <div className="bg-primary rounded-full p-4">
+                                <Check className="w-8 h-8 text-primary-foreground" />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                        <div className="bg-card p-4 text-center">
+                          <p className="text-sm font-semibold uppercase tracking-wide" style={{ fontFamily: 'var(--font-serif)' }}>
+                            Option {item.option}
+                          </p>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+
+                  <div className="flex justify-center gap-4">
+                    <Button
+                      onClick={handleRegenerateOptions}
+                      variant="default"
+                      className="px-8"
+                      disabled={selectedOption !== null || regenerateOptionsMutation.isPending}
+                      data-testid="button-regenerate"
+                    >
+                      {regenerateOptionsMutation.isPending ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Regenerating...
+                        </>
+                      ) : (
+                        <>
+                          <RefreshCw className="w-4 h-4 mr-2" />
+                          Regenerate Options
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      onClick={handleStartOver}
+                      variant="outline"
+                      className="px-8"
+                      data-testid="button-start-over"
+                    >
+                      Start Over
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* Step 2: Show final result with all 3 variations */}
             {finalResult && (
