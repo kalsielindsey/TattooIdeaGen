@@ -320,7 +320,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Single premium subscription at $19.99/month
+      // Single premium subscription at $9.99/month
       // Create checkout session for subscription with 3-day trial (card required upfront)
       const session = await stripe.checkout.sessions.create({
         customer: customerId,
@@ -337,7 +337,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             recurring: {
               interval: 'month',
             },
-            unit_amount: 1999, // $19.99
+            unit_amount: 999, // $9.99
           },
           quantity: 1,
         }],

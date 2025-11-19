@@ -251,7 +251,7 @@ export default function Pricing() {
               <div className="mt-6">
                 <div className="flex items-baseline justify-center gap-2">
                   <span className="text-5xl font-black text-foreground">
-                    $19.99
+                    $9.99
                   </span>
                   <span className="text-xl text-muted-foreground">/month</span>
                 </div>

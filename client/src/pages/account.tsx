@@ -360,7 +360,7 @@ export default function Account() {
                 <Infinity className="h-6 w-6 text-primary" />
                 <div>
                   <CardTitle data-testid="text-tier-name">Premium (Unlimited)</CardTitle>
-                  <CardDescription>$19.99/month - Unlimited designs</CardDescription>
+                  <CardDescription>$9.99/month - Unlimited designs</CardDescription>
                 </div>
               </div>
             </CardHeader>
