@@ -72,19 +72,30 @@ export async function analyzeReferenceImages(
 
 export async function generateTattooImage(
   prompt: string,
-  variation: "on-skin" | "print" | "stencil"
+  variation: "on-skin" | "print" | "stencil",
+  styleVariant?: number
 ): Promise<string> {
   let enhancedPrompt = "";
 
   switch (variation) {
     case "on-skin":
-      enhancedPrompt = `A fully rendered, high-detail, full-color tattoo artwork placed on realistic human skin with accurate lighting, skin texture, and natural body placement showing how the tattoo flows with anatomy. Professional photography quality. ${prompt}`;
+      // Create 3 distinct style variations for noticeable differences
+      const styleDirections = [
+        "Bold traditional style with thick outlines and solid colors, vibrant and eye-catching approach",
+        "Delicate fine-line minimalist style with thin elegant linework and subtle shading, refined and understated approach",
+        "Modern illustrative style with dynamic composition, creative use of negative space, contemporary artistic interpretation"
+      ];
+      const styleDirection = styleVariant !== undefined && styleVariant < 3 
+        ? styleDirections[styleVariant] 
+        : styleDirections[0];
+      
+      enhancedPrompt = `${styleDirection}. A fully rendered, high-detail, full-color tattoo artwork placed on realistic human skin with accurate lighting, skin texture, and natural body placement showing how the tattoo flows with anatomy. Professional photography quality. ${prompt}`;
       break;
     case "print":
-      enhancedPrompt = `A flat, standalone tattoo artwork on a clean pure white background, centered, print-ready, no shadows, no skin, highly detailed and vibrant colors, professional illustration style perfect for reference sheets. ${prompt}`;
+      enhancedPrompt = `A complete flat tattoo design artwork on clean pure white background, centered, print-ready, NO shadows, NO skin, NO perspective distortion. The FULL design shown straight-on with ALL edges visible and complete. Highly detailed vibrant colors, professional illustration style perfect for reference sheets. This must be the complete artwork as if drawn flat, not as it appears on curved skin. ${prompt}`;
       break;
     case "stencil":
-      enhancedPrompt = `A clean, crisp, black-and-white tattoo stencil outline with proper line hierarchy, preserved negative space, NO shading, NO gradients, clear bold lines suitable for making a professional tattoo stencil, white background. ${prompt}`;
+      enhancedPrompt = `A complete flat tattoo stencil outline on pure white background, shown straight-on with ALL edges visible. Clean crisp black lines with proper line hierarchy, preserved negative space, NO shading, NO gradients, NO perspective distortion from curved surfaces. Clear bold lines suitable for professional tattoo stencil. The outline must be flat and complete as if drawn on paper, not curved on skin. ${prompt}`;
       break;
   }
 
@@ -112,11 +123,12 @@ export async function generateTattooImage(
   }
 }
 
-export async function reproduceImageExactly(
+export async function generateFlatVersion(
   selectedImageDataUrl: string,
+  originalPrompt: string,
   format: "print" | "stencil"
 ): Promise<string> {
-  // Validate that we have a proper data URL
+  // Validate that we have a proper data URL for the selected on-skin image
   if (!selectedImageDataUrl || !selectedImageDataUrl.startsWith("data:")) {
     throw new Error("Invalid image data: expected base64 data URL");
   }
@@ -134,39 +146,42 @@ export async function reproduceImageExactly(
   const mimeTypeMatch = selectedImageDataUrl.match(/data:([^;]+);/);
   const mimeType = mimeTypeMatch?.[1] || "image/png";
 
-  console.log(`Reproducing image as ${format} (mime: ${mimeType}, data length: ${base64Data.length})`);
+  console.log(`Generating flat ${format} version from on-skin reference`);
 
   let instructionPrompt = "";
   
-  // Note: AI image generation will attempt to reproduce the exact design,
-  // but results may have minor variations due to the generative nature of the model.
-  // The output should be very close but may not be pixel-perfect identical.
-  
   if (format === "print") {
-    instructionPrompt = `Analyze this tattoo design image and recreate the EXACT same tattoo design, preserving every detail, line, shape, and element. 
+    instructionPrompt = `Look at this tattoo design shown on skin, and recreate it as a COMPLETE FLAT artwork suitable for printing and reference.
 
-Requirements:
-- Remove ALL skin/body background completely
-- Place the tattoo design centered on a clean pure white background
-- Keep the EXACT same composition, shapes, lines, and details as the original
-- Maintain ALL colors, shading, and artistic style from the original tattoo
-- The design must be a perfect flat reproduction - as if the tattoo was lifted off the skin
-- High resolution, print-ready quality
-- NO modifications to the design itself - only remove the skin background
+The on-skin image shows the design with perspective/curve distortion. You must:
+1. Analyze the core design elements visible in the on-skin image
+2. Reconstruct the design as a complete, flat composition with ALL edges/sides visible
+3. Add any parts that are hidden or cut off due to body curvature
+4. Place the COMPLETE design centered on pure white background
+5. Maintain the same artistic style, colors, and details from the reference
+6. Ensure the design is symmetrical and complete if the on-skin version shows only partial view
+7. NO skin, NO shadows, NO perspective distortion - perfectly flat as if drawn on paper
+8. High resolution, print-ready quality
 
-This is for a reference sheet that tattoo artists will use, so accuracy is critical.`;
+Original concept: ${originalPrompt}
+
+This is for tattoo artists to use as a reference sheet, so it must show the COMPLETE flat design.`;
   } else {
-    instructionPrompt = `Analyze this tattoo design image and create an EXACT black line outline version of this specific design.
+    instructionPrompt = `Look at this tattoo design shown on skin, and create a COMPLETE FLAT black line stencil outline.
 
-Requirements:
-- Trace the EXACT same shapes, lines, and composition from this image
-- Convert to pure black outlines on white background
-- Preserve all design elements, proportions, and details
-- NO shading, NO gradients, NO gray tones - only solid black lines
-- Clean, bold, crisp lines suitable for tattoo stencil transfer
-- The outline must match this exact design - not a variation or interpretation
+The on-skin image shows the design with perspective/curve distortion. You must:
+1. Analyze the core design shapes and lines in the on-skin image
+2. Recreate the outline as a complete, flat drawing with ALL edges/sides visible
+3. Add any outline parts that are hidden or cut off due to body curvature
+4. Convert to pure black outlines on white background - NO shading, NO gradients
+5. Ensure outlines are straight and flat, not curved to match body contours
+6. Make the design symmetrical and complete if the on-skin version shows only partial view
+7. Clean, bold lines suitable for tattoo stencil transfer
+8. The stencil must be flat as if drawn on paper, NOT following body curves
 
-This is a stencil template that will be transferred to skin, so the outline must be a perfect match to the original design.`;
+Original concept: ${originalPrompt}
+
+This stencil will be used for tattoo transfer, so it must show the COMPLETE flat outline.`;
   }
 
   try {
@@ -201,7 +216,7 @@ This is a stencil template that will be transferred to skin, so the outline must
     const outputMimeType = imagePart.inlineData.mimeType || "image/png";
     return `data:${outputMimeType};base64,${imagePart.inlineData.data}`;
   } catch (error) {
-    console.error(`Error reproducing image as ${format}:`, error);
+    console.error(`Error generating flat ${format} version:`, error);
     throw new Error(`Failed to generate ${format} version`);
   }
 }

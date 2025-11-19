@@ -4,7 +4,7 @@ import multer from "multer";
 import Stripe from "stripe";
 import { storage } from "./storage";
 import { users } from "@shared/schema";
-import { analyzeReferenceImages, generateTattooImage, reproduceImageExactly, enhancePrompt } from "./gemini";
+import { analyzeReferenceImages, generateTattooImage, generateFlatVersion, enhancePrompt } from "./gemini";
 import { setupAuth, isAuthenticated, hasActiveSubscription, hasRemainingUsage, isAdmin } from "./replitAuth";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
@@ -96,12 +96,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log("Enhanced prompt created from reference analysis");
       }
 
-      console.log("Generating three on-skin variations with Gemini AI...");
+      console.log("Generating three distinct on-skin variations with Gemini AI...");
       
+      // Generate 3 variations with different style directions for noticeable variety
       const [onSkinOption1, onSkinOption2, onSkinOption3] = await Promise.all([
-        generateTattooImage(enhancedPrompt, "on-skin"),
-        generateTattooImage(enhancedPrompt, "on-skin"),
-        generateTattooImage(enhancedPrompt, "on-skin"),
+        generateTattooImage(enhancedPrompt, "on-skin", 0), // Bold traditional style
+        generateTattooImage(enhancedPrompt, "on-skin", 1), // Delicate fine-line style  
+        generateTattooImage(enhancedPrompt, "on-skin", 2), // Modern illustrative style
       ]);
 
       console.log("All three on-skin variations generated successfully");
@@ -175,9 +176,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      console.log(`User selected option ${selectedOption}. Reproducing exact design as print and stencil...`);
+      console.log(`User selected option ${selectedOption}. Generating complete flat versions (print and stencil)...`);
 
-      // Get the selected on-skin image to reproduce exactly
+      // Get the selected on-skin image as reference
       let selectedImageUrl: string;
       switch (selectedOption) {
         case "1":
@@ -201,13 +202,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Reproduce the EXACT selected design in both formats
+      // Use the original prompt for context when creating flat versions
+      const originalPrompt = generation.enhancedPrompt || generation.prompt;
+
+      // Generate complete flat versions (not curved on skin)
       const [printImageUrl, stencilImageUrl] = await Promise.all([
-        reproduceImageExactly(selectedImageUrl, "print"),
-        reproduceImageExactly(selectedImageUrl, "stencil"),
+        generateFlatVersion(selectedImageUrl, originalPrompt, "print"),
+        generateFlatVersion(selectedImageUrl, originalPrompt, "stencil"),
       ]);
 
-      console.log("Exact reproductions (print and stencil) generated successfully");
+      console.log("Complete flat versions (print and stencil) generated successfully");
 
       const completed = await storage.completeTattooGeneration(
         id,
