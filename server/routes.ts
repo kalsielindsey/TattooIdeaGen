@@ -422,6 +422,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(400).send(`Webhook Error: ${err.message}`);
     }
 
+    // Helper function to normalize Stripe status to app status
+    const normalizeSubscriptionStatus = (stripeStatus: string): string => {
+      // Map Stripe statuses to app-expected statuses
+      if (stripeStatus === 'trialing') return 'trial';
+      // All other statuses pass through: 'active', 'past_due', 'canceled', etc.
+      return stripeStatus;
+    };
+
     // Handle subscription events
     try {
       switch (event.type) {
@@ -429,29 +437,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const session = event.data.object as Stripe.Checkout.Session;
           const customerId = session.customer as string;
           
+          if (!customerId) {
+            console.error('Webhook checkout.session.completed: No customer ID in session');
+            return res.status(400).json({ error: 'No customer ID in session' });
+          }
+          
           // Find user by Stripe customer ID
           const [user] = await db.select().from(users).where(eq(users.stripeCustomerId, customerId));
           
-          if (user && session.subscription) {
-            // Retrieve subscription details for trial activation
-            const subscription = await stripe.subscriptions.retrieve(session.subscription as string);
-            const periodEnd = (subscription as any).current_period_end;
-            const tier = (subscription.metadata?.tier || 'premium').toLowerCase();
-            const usageResetDate = periodEnd ? new Date(periodEnd * 1000) : undefined;
-            
-            // Activate trial immediately after checkout
-            await storage.updateUserSubscription(user.id, {
-              stripeSubscriptionId: subscription.id,
-              subscriptionStatus: subscription.status, // Will be 'trialing' or 'active'
-              subscriptionTier: tier,
-              subscriptionEndsAt: periodEnd ? new Date(periodEnd * 1000) : undefined,
-              usageResetDate,
-              monthlyUsageCount: '0', // Reset usage for new subscription
-              cancelAtPeriodEnd: 'false', // Clear any previous cancellation flags
-            });
-            
-            console.log(`Trial activated for user ${user.id} (${user.email}) - Status: ${subscription.status}`);
+          if (!user) {
+            console.error(`Webhook checkout.session.completed: User not found for customer ${customerId}`);
+            return res.status(404).json({ error: 'User not found for customer ID' });
           }
+          
+          if (!session.subscription) {
+            console.error(`Webhook checkout.session.completed: No subscription in session for user ${user.id}`);
+            return res.status(400).json({ error: 'No subscription in checkout session' });
+          }
+          
+          // Retrieve subscription details for trial activation
+          const subscription = await stripe.subscriptions.retrieve(session.subscription as string);
+          const periodEnd = (subscription as any).current_period_end;
+          const tier = (subscription.metadata?.tier || 'premium').toLowerCase();
+          const usageResetDate = periodEnd ? new Date(periodEnd * 1000) : undefined;
+          
+          // Normalize Stripe status to app status
+          const appStatus = normalizeSubscriptionStatus(subscription.status);
+          
+          // Activate trial immediately after checkout
+          await storage.updateUserSubscription(user.id, {
+            stripeSubscriptionId: subscription.id,
+            subscriptionStatus: appStatus, // Normalized: 'trial', 'active', 'past_due', etc.
+            subscriptionTier: tier,
+            subscriptionEndsAt: periodEnd ? new Date(periodEnd * 1000) : undefined,
+            usageResetDate, // Set reset date when resetting count
+            monthlyUsageCount: '0', // Reset usage for new subscription
+            cancelAtPeriodEnd: 'false', // Clear any previous cancellation flags
+          });
+          
+          console.log(`✓ Trial activated for user ${user.id} (${user.email}) - Status: ${appStatus} (Stripe: ${subscription.status})`);
           break;
         }
 
@@ -466,20 +490,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (user) {
             const periodEnd = (subscription as any).current_period_end;
             const periodStart = (subscription as any).current_period_start;
-            const tier = (subscription.metadata?.tier || 'premium').toLowerCase(); // Normalize to lowercase
+            const tier = (subscription.metadata?.tier || 'premium').toLowerCase();
             
             // Calculate next usage reset date (end of current billing period)
             const usageResetDate = periodEnd ? new Date(periodEnd * 1000) : undefined;
             
+            // Normalize Stripe status to app status
+            const appStatus = normalizeSubscriptionStatus(subscription.status);
+            
             await storage.updateUserSubscription(user.id, {
               stripeSubscriptionId: subscription.id,
-              subscriptionStatus: subscription.status,
+              subscriptionStatus: appStatus, // Normalized status
               subscriptionTier: tier,
               subscriptionEndsAt: periodEnd ? new Date(periodEnd * 1000) : undefined,
               usageResetDate,
               // Reset usage count if this is a new billing period
               monthlyUsageCount: event.type === 'customer.subscription.updated' ? (user.monthlyUsageCount || '0') : '0',
             });
+            
+            console.log(`✓ Subscription ${event.type} for user ${user.id} - Status: ${appStatus} (Stripe: ${subscription.status})`);
           }
           break;
         }
