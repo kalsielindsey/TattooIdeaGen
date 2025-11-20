@@ -425,6 +425,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Handle subscription events
     try {
       switch (event.type) {
+        case 'checkout.session.completed': {
+          const session = event.data.object as Stripe.Checkout.Session;
+          const customerId = session.customer as string;
+          
+          // Find user by Stripe customer ID
+          const [user] = await db.select().from(users).where(eq(users.stripeCustomerId, customerId));
+          
+          if (user && session.subscription) {
+            // Retrieve subscription details for trial activation
+            const subscription = await stripe.subscriptions.retrieve(session.subscription as string);
+            const periodEnd = (subscription as any).current_period_end;
+            const tier = (subscription.metadata?.tier || 'premium').toLowerCase();
+            const usageResetDate = periodEnd ? new Date(periodEnd * 1000) : undefined;
+            
+            // Activate trial immediately after checkout
+            await storage.updateUserSubscription(user.id, {
+              stripeSubscriptionId: subscription.id,
+              subscriptionStatus: subscription.status, // Will be 'trialing' or 'active'
+              subscriptionTier: tier,
+              subscriptionEndsAt: periodEnd ? new Date(periodEnd * 1000) : undefined,
+              usageResetDate,
+              monthlyUsageCount: '0', // Reset usage for new subscription
+              cancelAtPeriodEnd: 'false', // Clear any previous cancellation flags
+            });
+            
+            console.log(`Trial activated for user ${user.id} (${user.email}) - Status: ${subscription.status}`);
+          }
+          break;
+        }
+
         case 'customer.subscription.created':
         case 'customer.subscription.updated': {
           const subscription = event.data.object as Stripe.Subscription;
@@ -436,7 +466,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (user) {
             const periodEnd = (subscription as any).current_period_end;
             const periodStart = (subscription as any).current_period_start;
-            const tier = (subscription.metadata?.tier || 'pro').toLowerCase(); // Normalize to lowercase
+            const tier = (subscription.metadata?.tier || 'premium').toLowerCase(); // Normalize to lowercase
             
             // Calculate next usage reset date (end of current billing period)
             const usageResetDate = periodEnd ? new Date(periodEnd * 1000) : undefined;
