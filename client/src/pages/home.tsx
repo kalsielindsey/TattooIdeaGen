@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { Upload, Loader2, Download, X, ImagePlus, Check, Lock, CheckCircle2, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
+import { Upload, Loader2, Download, X, ImagePlus, Check, Lock, CheckCircle2, RefreshCw, ChevronLeft, ChevronRight, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
@@ -365,6 +365,16 @@ export default function Home() {
     }
   };
 
+  const handleEditPrompt = () => {
+    // Clear generation results but keep prompt and reference files
+    setInitialGeneration(null);
+    setOptionBatches([]);
+    setCurrentBatchIndex(0);
+    setSelectedOption(null);
+    setFinalResult(null);
+    // Keep prompt and referenceFiles/previewUrls so user can edit them
+  };
+
   const handleStartOver = () => {
     setInitialGeneration(null);
     setOptionBatches([]);
@@ -715,7 +725,7 @@ export default function Home() {
                     ))}
                   </div>
 
-                  <div className="flex justify-center gap-4">
+                  <div className="flex flex-wrap justify-center gap-4">
                     <Button
                       onClick={handleRegenerateOptions}
                       variant="default"
@@ -734,6 +744,16 @@ export default function Home() {
                           Regenerate Options
                         </>
                       )}
+                    </Button>
+                    <Button
+                      onClick={handleEditPrompt}
+                      variant="outline"
+                      className="px-8"
+                      disabled={selectedOption !== null}
+                      data-testid="button-edit-prompt"
+                    >
+                      <Edit className="w-4 h-4 mr-2" />
+                      Edit Prompt
                     </Button>
                     <Button
                       onClick={handleStartOver}
