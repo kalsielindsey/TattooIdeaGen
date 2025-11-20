@@ -10,6 +10,7 @@ import type { TattooGeneration } from "@shared/schema";
 import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
 import { isUnauthorizedError, isForbiddenError } from "@/lib/authUtils";
+import { TrialExpiredModal, isTrialExpired } from "@/components/TrialExpiredModal";
 
 // Type for a batch of 3 options
 interface OptionBatch {
@@ -178,6 +179,11 @@ export default function Home() {
   });
 
   const handleEnhancePrompt = () => {
+    // Block if trial is expired
+    if (isTrialExpired(user)) {
+      return;
+    }
+    
     if (!prompt.trim() || prompt.trim().length < 3) {
       toast({
         title: "Nothing to Enhance",
@@ -247,6 +253,11 @@ export default function Home() {
   });
 
   const handleRegenerateOptions = () => {
+    // Block if trial is expired
+    if (isTrialExpired(user)) {
+      return;
+    }
+    
     if (!prompt.trim()) {
       toast({
         title: "Cannot Regenerate",
@@ -302,6 +313,11 @@ export default function Home() {
   };
 
   const handleGenerate = () => {
+    // Block if trial is expired
+    if (isTrialExpired(user)) {
+      return;
+    }
+    
     if (!prompt.trim()) {
       toast({
         title: "Missing Prompt",
@@ -333,6 +349,11 @@ export default function Home() {
   };
 
   const handleSelectOption = (option: string) => {
+    // Block if trial is expired
+    if (isTrialExpired(user)) {
+      return;
+    }
+    
     setSelectedOption(option);
     // Use the generation ID from the current batch
     const currentBatch = optionBatches[currentBatchIndex];
@@ -397,6 +418,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background">
+      <TrialExpiredModal user={user} />
       <AppHeader />
       
       <div className="relative overflow-hidden">

@@ -23,6 +23,7 @@ import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
+import { TrialExpiredModal } from "@/components/TrialExpiredModal";
 
 export default function Account() {
   const { user, isLoading } = useAuth();
@@ -213,6 +214,7 @@ export default function Account() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5 py-20 px-4">
+      <TrialExpiredModal user={user} />
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="flex items-center justify-between mb-8">
           <Link href="/">
