@@ -22,6 +22,7 @@ function isTrialExpired(user: User | undefined): boolean {
   return (
     user.subscriptionStatus === "trial" &&
     user.trialEndsAt !== null &&
+    user.trialEndsAt !== undefined &&
     new Date(user.trialEndsAt) <= now
   );
 }
