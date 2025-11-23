@@ -278,15 +278,15 @@ export default function Account() {
                 {user.subscriptionEndsAt && new Date(user.subscriptionEndsAt) > new Date() ? (
                   <>
                     <p className="text-sm text-muted-foreground" data-testid="text-grace-period-info">
-                      Your account is in a grace period. Update your payment method in Stripe to restore full access.
+                      Your recent payment failed. Please resubscribe to continue service.
                     </p>
                     <Button 
-                      variant="outline" 
+                      variant="default" 
                       className="w-full"
-                      onClick={() => window.open("https://billing.stripe.com/p/login/test_placeholder", "_blank")}
+                      onClick={() => window.location.href = "/pricing"}
                       data-testid="button-update-payment"
                     >
-                      Update Payment Method
+                      Resubscribe Now
                     </Button>
                   </>
                 ) : (
