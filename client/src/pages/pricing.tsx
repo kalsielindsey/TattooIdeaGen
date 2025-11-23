@@ -20,8 +20,10 @@ export default function Pricing() {
   const queryClient = useQueryClient();
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isLoadingPaymentForm, setIsLoadingPaymentForm] = useState(false);
   const cardRef = useRef<any>(null);
   const paymentFormRef = useRef<any>(null);
+  const isInitializedRef = useRef(false);
 
   const createSubscriptionMutation = useMutation({
     mutationFn: async (sourceId: string) => {
@@ -48,30 +50,56 @@ export default function Pricing() {
   });
 
   useEffect(() => {
-    if (showPaymentDialog && typeof Square !== 'undefined') {
+    if (showPaymentDialog && typeof Square !== 'undefined' && !isInitializedRef.current) {
       initializeSquarePayment();
     }
+    
+    // Cleanup when dialog closes
+    return () => {
+      if (!showPaymentDialog && cardRef.current) {
+        try {
+          cardRef.current.destroy();
+        } catch (e) {
+          // Ignore errors during cleanup
+        }
+        cardRef.current = null;
+        paymentFormRef.current = null;
+        isInitializedRef.current = false;
+      }
+    };
   }, [showPaymentDialog]);
 
   const initializeSquarePayment = async () => {
     try {
+      setIsLoadingPaymentForm(true);
+      
       const applicationId = import.meta.env.VITE_SQUARE_APPLICATION_ID;
-      if (!applicationId) {
+      const locationId = import.meta.env.VITE_SQUARE_LOCATION_ID;
+      
+      if (!applicationId || !locationId) {
         throw new Error("Square configuration missing");
       }
 
-      const payments = Square.payments(applicationId, import.meta.env.VITE_SQUARE_LOCATION_ID);
+      // Wait a bit for the DOM to be ready
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      const payments = Square.payments(applicationId, locationId);
       const card = await payments.card();
       await card.attach('#card-container');
+      
       cardRef.current = card;
       paymentFormRef.current = payments;
+      isInitializedRef.current = true;
+      setIsLoadingPaymentForm(false);
     } catch (error) {
       console.error('Square payment initialization error:', error);
+      setIsLoadingPaymentForm(false);
       toast({
         title: "Payment Error",
         description: "Failed to load payment form. Please try again.",
         variant: "destructive",
       });
+      setShowPaymentDialog(false);
     }
   };
 
@@ -442,9 +470,15 @@ export default function Pricing() {
               </label>
               <div 
                 id="card-container" 
-                className="min-h-[100px] p-4 border border-border rounded-md bg-background"
+                className="min-h-[100px] p-4 border border-border rounded-md bg-background relative"
                 data-testid="square-card-container"
-              />
+              >
+                {isLoadingPaymentForm && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-background/80">
+                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Security Badge */}
@@ -485,13 +519,18 @@ export default function Pricing() {
               type="submit" 
               className="w-full" 
               size="lg"
-              disabled={isProcessing}
+              disabled={isProcessing || isLoadingPaymentForm}
               data-testid="button-submit-payment"
             >
               {isProcessing ? (
                 <>
                   <Loader2 className="h-5 w-5 animate-spin mr-2" />
                   Processing...
+                </>
+              ) : isLoadingPaymentForm ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                  Loading form...
                 </>
               ) : (
                 <>
