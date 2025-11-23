@@ -18,15 +18,13 @@ export interface IStorage {
   updateUserSubscription(
     userId: string,
     data: {
-      stripeCustomerId?: string;
-      stripeSubscriptionId?: string;
+      squareCustomerId?: string;
+      squareSubscriptionId?: string;
       subscriptionStatus?: string;
       subscriptionTier?: string;
       cancelAtPeriodEnd?: string;
       trialEndsAt?: Date | null;
       subscriptionEndsAt?: Date | null;
-      monthlyUsageCount?: string;
-      usageResetDate?: Date | null;
     }
   ): Promise<User>;
   // Tattoo generation operations
@@ -99,15 +97,13 @@ export class DatabaseStorage implements IStorage {
   async updateUserSubscription(
     userId: string,
     data: {
-      stripeCustomerId?: string;
-      stripeSubscriptionId?: string;
+      squareCustomerId?: string;
+      squareSubscriptionId?: string;
       subscriptionStatus?: string;
       subscriptionTier?: string;
       cancelAtPeriodEnd?: string;
       trialEndsAt?: Date | null;
       subscriptionEndsAt?: Date | null;
-      monthlyUsageCount?: string;
-      usageResetDate?: Date | null;
     }
   ): Promise<User> {
     const [user] = await db

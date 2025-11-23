@@ -1,18 +1,21 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import multer from "multer";
-import Stripe from "stripe";
 import { storage } from "./storage";
 import { users } from "@shared/schema";
 import { analyzeReferenceImages, generateTattooImage, generateFlatVersion, enhancePrompt } from "./gemini";
 import { setupAuth, isAuthenticated, hasActiveSubscription, hasRemainingUsage, isAdmin } from "./replitAuth";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
+import { customersApi, subscriptionsApi } from "./square";
+import crypto from "crypto";
 
-if (!process.env.STRIPE_SECRET_KEY) {
-  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+if (!process.env.SQUARE_ACCESS_TOKEN) {
+  throw new Error('Missing required Square secret: SQUARE_ACCESS_TOKEN');
 }
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+
+const SQUARE_LOCATION_ID = process.env.SQUARE_LOCATION_ID || '';
+const SQUARE_PLAN_VARIATION_ID = process.env.SQUARE_PLAN_VARIATION_ID || '';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -114,15 +117,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         onSkinOption2,
         onSkinOption3,
       });
-
-      // Increment usage count after successful generation
-      const user = await storage.getUser(userId);
-      if (user) {
-        const currentUsage = parseInt(user.monthlyUsageCount || '0', 10);
-        await storage.updateUserSubscription(userId, {
-          monthlyUsageCount: (currentUsage + 1).toString(),
-        });
-      }
 
       res.json(tattooGeneration);
     } catch (error) {
@@ -292,10 +286,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Stripe subscription management - Single premium plan
-  app.post('/api/create-checkout-session', isAuthenticated, async (req: any, res) => {
+  // Square subscription management - Premium plan ($4.99/month)
+  app.post('/api/create-subscription', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
+      const { sourceId } = req.body; // Card nonce from Square payment form
+
+      if (!sourceId) {
+        return res.status(400).json({ message: "Payment method required" });
+      }
 
       const user = await storage.getUser(userId);
 
@@ -303,58 +302,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
-      let customerId = user.stripeCustomerId;
+      let customerId = user.squareCustomerId;
 
-      // Create Stripe customer if they don't have one
+      // Create Square customer if they don't have one
       if (!customerId) {
-        const customer = await stripe.customers.create({
-          email: user.email || undefined,
-          metadata: {
-            userId: userId,
-          },
+        const { result } = await customersApi.createCustomer({
+          emailAddress: user.email || undefined,
+          givenName: user.firstName || undefined,
+          familyName: user.lastName || undefined,
+          referenceId: userId,
         });
-        customerId = customer.id;
+        customerId = result.customer?.id || null;
+        
+        if (!customerId) {
+          throw new Error("Failed to create Square customer");
+        }
         
         await storage.updateUserSubscription(userId, {
-          stripeCustomerId: customerId,
+          squareCustomerId: customerId,
         });
       }
 
-      // Single premium subscription at $9.99/month
-      // Create checkout session for subscription with 3-day trial (card required upfront)
-      const session = await stripe.checkout.sessions.create({
-        customer: customerId,
-        mode: 'subscription',
-        payment_method_types: ['card'],
-        payment_method_collection: 'always', // Require card upfront to prevent trial abuse
-        line_items: [{
-          price_data: {
-            currency: 'usd',
-            product_data: {
-              name: 'AI Tattoo Design Generator - Premium',
-              description: 'Unlimited AI-powered tattoo designs with print-ready artwork',
-            },
-            recurring: {
-              interval: 'month',
-            },
-            unit_amount: 999, // $9.99
-          },
-          quantity: 1,
-        }],
-        subscription_data: {
-          trial_period_days: 3,
-          metadata: {
-            tier: 'premium',
-          },
-        },
-        success_url: `${req.protocol}://${req.hostname}?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${req.protocol}://${req.hostname}/pricing`,
+      // Create subscription with 3-day trial
+      const { result } = await subscriptionsApi.createSubscription({
+        idempotencyKey: crypto.randomUUID(),
+        locationId: SQUARE_LOCATION_ID,
+        customerId,
+        planVariationId: SQUARE_PLAN_VARIATION_ID,
+        cardId: sourceId,
+        startDate: new Date().toISOString().split('T')[0], // Today's date in YYYY-MM-DD
       });
 
-      res.json({ url: session.url });
+      const subscription = result.subscription;
+
+      if (!subscription) {
+        throw new Error("Failed to create subscription");
+      }
+
+      // Activate trial immediately
+      const trialEndsAt = new Date();
+      trialEndsAt.setDate(trialEndsAt.getDate() + 3); // 3 days from now
+
+      await storage.updateUserSubscription(userId, {
+        squareSubscriptionId: subscription.id,
+        subscriptionStatus: 'trial',
+        subscriptionTier: 'premium',
+        trialEndsAt,
+        cancelAtPeriodEnd: 'false',
+      });
+
+      res.json({ 
+        success: true, 
+        subscriptionId: subscription.id,
+        status: 'trial'
+      });
     } catch (error: any) {
-      console.error("Error creating checkout session:", error);
-      res.status(500).json({ message: error.message });
+      console.error("Error creating subscription:", error);
+      res.status(500).json({ message: error.message || "Failed to create subscription" });
     }
   });
 
@@ -368,32 +372,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
-      if (!user.stripeSubscriptionId) {
+      if (!user.squareSubscriptionId) {
         return res.status(400).json({ message: "No active subscription found" });
       }
 
-      // Cancel the subscription at period end (user keeps access until end of billing period)
-      const subscription = await stripe.subscriptions.update(user.stripeSubscriptionId, {
-        cancel_at_period_end: true,
-      });
+      // Cancel the Square subscription
+      const { result } = await subscriptionsApi.cancelSubscription(user.squareSubscriptionId);
 
-      const periodEnd = (subscription as any).current_period_end;
-
-      // Update user record - keep status as 'active' so they retain access until period end
-      // Set cancelAtPeriodEnd flag so UI can show appropriate messaging
+      // Update user record to mark as canceled
       await storage.updateUserSubscription(userId, {
-        subscriptionStatus: 'active', // Keep active status so user retains access
-        cancelAtPeriodEnd: 'true', // Mark subscription as scheduled for cancellation
-        subscriptionEndsAt: periodEnd 
-          ? new Date(periodEnd * 1000) 
-          : undefined,
+        subscriptionStatus: 'canceled',
+        cancelAtPeriodEnd: 'true',
       });
 
       res.json({ 
-        message: "Subscription will be canceled at the end of your billing period",
-        endsAt: periodEnd 
-          ? new Date(periodEnd * 1000) 
-          : null,
+        message: "Subscription has been canceled",
         cancelAtPeriodEnd: true,
       });
     } catch (error: any) {
@@ -402,147 +395,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Stripe webhook handler
-  app.post('/api/webhook/stripe', async (req, res) => {
-    const sig = req.headers['stripe-signature'];
-    
-    if (!sig) {
-      return res.status(400).send('No signature provided');
-    }
-
-    let event;
+  // Square webhook handler
+  app.post('/api/webhook/square', async (req, res) => {
     try {
-      event = stripe.webhooks.constructEvent(
-        req.body,
-        sig,
-        process.env.STRIPE_WEBHOOK_SECRET || ''
-      );
-    } catch (err: any) {
-      console.error('Webhook signature verification failed:', err.message);
-      return res.status(400).send(`Webhook Error: ${err.message}`);
-    }
+      const event = req.body;
+      
+      console.log('Square webhook received:', event.type);
 
-    // Helper function to normalize Stripe status to app status
-    const normalizeSubscriptionStatus = (stripeStatus: string): string => {
-      // Map Stripe statuses to app-expected statuses
-      if (stripeStatus === 'trialing') return 'trial';
-      // All other statuses pass through: 'active', 'past_due', 'canceled', etc.
-      return stripeStatus;
-    };
-
-    // Handle subscription events
-    try {
+      // Handle subscription events
       switch (event.type) {
-        case 'checkout.session.completed': {
-          const session = event.data.object as Stripe.Checkout.Session;
-          const customerId = session.customer as string;
+        case 'subscription.created':
+        case 'subscription.updated': {
+          const subscription = event.data?.object?.subscription;
           
-          if (!customerId) {
-            console.error('Webhook checkout.session.completed: No customer ID in session');
-            return res.status(400).json({ error: 'No customer ID in session' });
+          if (!subscription) {
+            console.error('No subscription data in webhook');
+            return res.status(400).json({ error: 'No subscription data' });
           }
-          
-          // Find user by Stripe customer ID
-          const [user] = await db.select().from(users).where(eq(users.stripeCustomerId, customerId));
-          
-          if (!user) {
-            console.error(`Webhook checkout.session.completed: User not found for customer ${customerId}`);
-            return res.status(404).json({ error: 'User not found for customer ID' });
-          }
-          
-          if (!session.subscription) {
-            console.error(`Webhook checkout.session.completed: No subscription in session for user ${user.id}`);
-            return res.status(400).json({ error: 'No subscription in checkout session' });
-          }
-          
-          // Retrieve subscription details for trial activation
-          const subscription = await stripe.subscriptions.retrieve(session.subscription as string);
-          const periodEnd = (subscription as any).current_period_end;
-          const tier = (subscription.metadata?.tier || 'premium').toLowerCase();
-          const usageResetDate = periodEnd ? new Date(periodEnd * 1000) : undefined;
-          
-          // Normalize Stripe status to app status
-          const appStatus = normalizeSubscriptionStatus(subscription.status);
-          
-          // Activate trial immediately after checkout
-          await storage.updateUserSubscription(user.id, {
-            stripeSubscriptionId: subscription.id,
-            subscriptionStatus: appStatus, // Normalized: 'trial', 'active', 'past_due', etc.
-            subscriptionTier: tier,
-            subscriptionEndsAt: periodEnd ? new Date(periodEnd * 1000) : undefined,
-            usageResetDate, // Set reset date when resetting count
-            monthlyUsageCount: '0', // Reset usage for new subscription
-            cancelAtPeriodEnd: 'false', // Clear any previous cancellation flags
-          });
-          
-          console.log(`✓ Trial activated for user ${user.id} (${user.email}) - Status: ${appStatus} (Stripe: ${subscription.status})`);
-          break;
-        }
 
-        case 'customer.subscription.created':
-        case 'customer.subscription.updated': {
-          const subscription = event.data.object as Stripe.Subscription;
-          const customerId = subscription.customer as string;
-          
-          // Find user by Stripe customer ID
-          const [user] = await db.select().from(users).where(eq(users.stripeCustomerId, customerId));
+          const customerId = subscription.customer_id;
+          const [user] = await db.select().from(users).where(eq(users.squareCustomerId, customerId));
           
           if (user) {
-            const periodEnd = (subscription as any).current_period_end;
-            const periodStart = (subscription as any).current_period_start;
-            const tier = (subscription.metadata?.tier || 'premium').toLowerCase();
-            
-            // Calculate next usage reset date (end of current billing period)
-            const usageResetDate = periodEnd ? new Date(periodEnd * 1000) : undefined;
-            
-            // Normalize Stripe status to app status
-            const appStatus = normalizeSubscriptionStatus(subscription.status);
-            
+            // Map Square status to app status
+            const status = subscription.status === 'ACTIVE' ? 'active' 
+                         : subscription.status === 'CANCELED' ? 'canceled'
+                         : subscription.status === 'PAUSED' ? 'past_due'
+                         : 'trial';
+
             await storage.updateUserSubscription(user.id, {
-              stripeSubscriptionId: subscription.id,
-              subscriptionStatus: appStatus, // Normalized status
-              subscriptionTier: tier,
-              subscriptionEndsAt: periodEnd ? new Date(periodEnd * 1000) : undefined,
-              usageResetDate,
-              // Reset usage count if this is a new billing period
-              monthlyUsageCount: event.type === 'customer.subscription.updated' ? (user.monthlyUsageCount || '0') : '0',
+              squareSubscriptionId: subscription.id,
+              subscriptionStatus: status,
+              subscriptionTier: 'premium',
+              cancelAtPeriodEnd: 'false',
             });
             
-            console.log(`✓ Subscription ${event.type} for user ${user.id} - Status: ${appStatus} (Stripe: ${subscription.status})`);
+            console.log(`✓ Subscription ${event.type} for user ${user.id} - Status: ${status}`);
           }
           break;
         }
 
-        case 'customer.subscription.deleted': {
-          const subscription = event.data.object as Stripe.Subscription;
-          const customerId = subscription.customer as string;
+        case 'subscription.canceled': {
+          const subscription = event.data?.object?.subscription;
           
-          const [user] = await db.select().from(users).where(eq(users.stripeCustomerId, customerId));
+          if (!subscription) {
+            break;
+          }
+
+          const customerId = subscription.customer_id;
+          const [user] = await db.select().from(users).where(eq(users.squareCustomerId, customerId));
           
           if (user) {
             await storage.updateUserSubscription(user.id, {
               subscriptionStatus: 'canceled',
             });
+            console.log(`✓ Subscription canceled for user ${user.id}`);
           }
           break;
         }
 
-        case 'invoice.payment_failed': {
-          const invoice = event.data.object as Stripe.Invoice;
-          const customerId = invoice.customer as string;
+        case 'payment.updated': {
+          const payment = event.data?.object?.payment;
           
-          const [user] = await db.select().from(users).where(eq(users.stripeCustomerId, customerId));
-          
-          if (user && user.stripeSubscriptionId) {
-            // Fetch subscription to get current_period_end for grace period
-            const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
-            const periodEnd = (subscription as any).current_period_end;
-            
-            // Set to past_due for grace period with subscription end date
-            await storage.updateUserSubscription(user.id, {
-              subscriptionStatus: 'past_due',
-              subscriptionEndsAt: periodEnd ? new Date(periodEnd * 1000) : undefined,
-            });
+          if (payment && payment.status === 'FAILED') {
+            // Handle failed payment - find subscription by payment details
+            console.log('Payment failed:', payment.id);
+            // Square will automatically retry failed payments
           }
           break;
         }
@@ -550,7 +468,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({ received: true });
     } catch (error) {
-      console.error('Error handling webhook:', error);
+      console.error('Error handling Square webhook:', error);
       res.status(500).json({ error: 'Webhook handler failed' });
     }
   });
@@ -597,20 +515,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "You cannot delete your own account" });
       }
 
-      // Get user to check for Stripe subscription
+      // Get user to check for Square subscription
       const user = await storage.getUser(userIdToDelete);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
 
-      // Cancel Stripe subscription if active
-      if (user.stripeSubscriptionId) {
+      // Cancel Square subscription if active
+      if (user.squareSubscriptionId) {
         try {
-          await stripe.subscriptions.cancel(user.stripeSubscriptionId);
-          console.log(`Canceled Stripe subscription ${user.stripeSubscriptionId} for user ${userIdToDelete}`);
-        } catch (stripeError: any) {
-          console.error('Error canceling Stripe subscription:', stripeError);
-          // Continue with deletion even if Stripe cancellation fails
+          await subscriptionsApi.cancelSubscription(user.squareSubscriptionId);
+          console.log(`Canceled Square subscription ${user.squareSubscriptionId} for user ${userIdToDelete}`);
+        } catch (squareError: any) {
+          console.error('Error canceling Square subscription:', squareError);
+          // Continue with deletion even if Square cancellation fails
           // The subscription might already be canceled or inactive
         }
       }
