@@ -11,7 +11,7 @@ Preferred communication style: Simple, everyday language.
 ## Pricing & Business Model
 
 **Single Premium Subscription:**
-- **Premium Plan**: $9.99/month - Unlimited AI tattoo designs
+- **Premium Plan**: $4.99/month - Unlimited AI tattoo designs
 - 3-day free trial (card required upfront, not charged until trial ends)
 - Grace period for failed payments (users retain access during retry period)
 - Users can cancel anytime via account page (retain access until billing period ends)
@@ -24,11 +24,19 @@ Preferred communication style: Simple, everyday language.
 
 **Subscription Management:**
 - New users start with 3-day free trial
-- After trial, users subscribe to premium plan for $9.99/month
+- After trial, users subscribe to premium plan for $4.99/month
 - Active subscribers (status: "active") and trial users (status: "trial") get unlimited access
 - Grace period for failed payments (status: "past_due")
 - Idempotency protection prevents duplicate generation completions
 - Tier metadata stored as "premium" in database for backward compatibility
+
+**Payment Processing:**
+- Square API for payment processing and subscription management
+- Sandbox Location ID: LR0K9PZJ849DZ
+- Premium Plan ID: R5XJGDRU6ZAMS3Y6WNAXHGJ3
+- Plan Variation ID: UDDJD3JPH3MX453W2374FE6W
+- Square Web Payment SDK for secure payment form
+- Webhook endpoint: /api/webhook/square for subscription events
 
 **User Experience:**
 - Pricing page displays single premium plan with unlimited access
@@ -109,7 +117,7 @@ Preferred communication style: Simple, everyday language.
 - Interface-based storage pattern (IStorage) with DatabaseStorage implementation
 - Session storage using PostgreSQL-backed sessions via connect-pg-simple
 - Two primary data models:
-  - Users: ID, email (unique), firstName, lastName, profileImageUrl, stripe fields, subscription management, usage tracking
+  - Users: ID, email (unique), firstName, lastName, profileImageUrl, Square fields (squareCustomerId, squareSubscriptionId), subscription management
   - TattooGenerations: ID, userId, prompt, enhancedPrompt, onSkinOption1-3, selectedOption, printImageUrl, stencilImageUrl, status, timestamp
   - Sessions: sid (primary key), sess (jsonb), expire (timestamp with index)
 
@@ -118,7 +126,7 @@ Preferred communication style: Simple, everyday language.
 - UUID primary keys using `gen_random_uuid()`
 - Multi-step status tracking (initial/complete)
 - Timestamp tracking for generation history
-- Subscription and usage tracking fields for tiered pricing
+- Square customer and subscription IDs for payment tracking
 - Session table for 7-day session persistence
 
 **Authentication & Sessions:**
