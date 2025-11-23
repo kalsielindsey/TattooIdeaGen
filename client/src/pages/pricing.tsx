@@ -51,8 +51,21 @@ export default function Pricing() {
 
   // Initialize Square payment form when dialog opens
   useEffect(() => {
-    if (showPaymentDialog && typeof Square !== 'undefined' && !isInitializedRef.current) {
-      initializeSquarePayment();
+    if (showPaymentDialog) {
+      if (typeof Square === 'undefined') {
+        console.error('Square SDK not loaded');
+        toast({
+          title: "Configuration Error",
+          description: "Payment system not loaded. Please refresh the page.",
+          variant: "destructive",
+        });
+        setShowPaymentDialog(false);
+        return;
+      }
+      
+      if (!isInitializedRef.current) {
+        initializeSquarePayment();
+      }
     }
   }, [showPaymentDialog]);
 
@@ -96,9 +109,11 @@ export default function Pricing() {
     } catch (error) {
       console.error('Square payment initialization error:', error);
       setIsLoadingPaymentForm(false);
+      
+      const errorMessage = error instanceof Error ? error.message : String(error);
       toast({
         title: "Payment Error",
-        description: "Failed to load payment form. Please try again.",
+        description: `Failed to load payment form: ${errorMessage}`,
         variant: "destructive",
       });
       setShowPaymentDialog(false);
