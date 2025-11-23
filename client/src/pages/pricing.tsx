@@ -1,42 +1,118 @@
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Check, Loader2, Sparkles, Zap, Infinity, ArrowRight, Upload, MousePointer2, Download, CheckCircle2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Check, Loader2, Sparkles, Infinity, ArrowRight, Upload, MousePointer2, Download, CheckCircle2, CreditCard, Lock } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import inputFormImage from "@assets/IMG_1892_1763415708452.jpeg";
 import onSkinOptionsImage from "@assets/12598220-E8DA-46BE-BBE9-B6030C19BEE8_1763415708452.jpeg";
 import finalResultImage from "@assets/E4899184-4F4A-4716-981F-BE70FF4AE978_1763415708452.jpeg";
 
+declare const Square: any;
+
 export default function Pricing() {
   const { user, isLoading, isAuthenticated } = useAuth();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [showPaymentDialog, setShowPaymentDialog] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const cardRef = useRef<any>(null);
+  const paymentFormRef = useRef<any>(null);
 
-  const createCheckoutMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/create-checkout-session", {});
-      return response.json() as Promise<{ url: string }>;
+  const createSubscriptionMutation = useMutation({
+    mutationFn: async (sourceId: string) => {
+      const response = await apiRequest("POST", "/api/create-subscription", { sourceId });
+      return response.json();
     },
-    onSuccess: (data) => {
-      window.location.href = data.url;
+    onSuccess: () => {
+      toast({
+        title: "Success!",
+        description: "Your free trial has started. Enjoy unlimited designs!",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+      setShowPaymentDialog(false);
+      window.location.href = '/';
     },
     onError: (error: Error) => {
       toast({
-        title: "Checkout Error",
+        title: "Payment Error",
         description: error.message,
         variant: "destructive",
       });
+      setIsProcessing(false);
     },
   });
+
+  useEffect(() => {
+    if (showPaymentDialog && typeof Square !== 'undefined') {
+      initializeSquarePayment();
+    }
+  }, [showPaymentDialog]);
+
+  const initializeSquarePayment = async () => {
+    try {
+      const applicationId = import.meta.env.VITE_SQUARE_APPLICATION_ID;
+      if (!applicationId) {
+        throw new Error("Square configuration missing");
+      }
+
+      const payments = Square.payments(applicationId, import.meta.env.VITE_SQUARE_LOCATION_ID);
+      const card = await payments.card();
+      await card.attach('#card-container');
+      cardRef.current = card;
+      paymentFormRef.current = payments;
+    } catch (error) {
+      console.error('Square payment initialization error:', error);
+      toast({
+        title: "Payment Error",
+        description: "Failed to load payment form. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handlePaymentSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!cardRef.current) {
+      toast({
+        title: "Error",
+        description: "Payment form not initialized",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsProcessing(true);
+
+    try {
+      const result = await cardRef.current.tokenize();
+      
+      if (result.status === 'OK') {
+        await createSubscriptionMutation.mutateAsync(result.token);
+      } else {
+        throw new Error(result.errors?.[0]?.message || 'Payment failed');
+      }
+    } catch (error: any) {
+      toast({
+        title: "Payment Error",
+        description: error.message || "Failed to process payment",
+        variant: "destructive",
+      });
+      setIsProcessing(false);
+    }
+  };
 
   const handleSubscribe = () => {
     if (!isAuthenticated) {
       window.location.href = "/api/login";
       return;
     }
-    createCheckoutMutation.mutate();
+    setShowPaymentDialog(true);
   };
 
   const now = new Date();
@@ -251,7 +327,7 @@ export default function Pricing() {
               <div className="mt-6">
                 <div className="flex items-baseline justify-center gap-2">
                   <span className="text-5xl font-black text-foreground">
-                    $9.99
+                    $4.99
                   </span>
                   <span className="text-xl text-muted-foreground">/month</span>
                 </div>
@@ -313,15 +389,9 @@ export default function Pricing() {
                   size="lg" 
                   className="w-full" 
                   onClick={handleSubscribe}
-                  disabled={createCheckoutMutation.isPending}
                   data-testid="button-start-trial"
                 >
-                  {createCheckoutMutation.isPending ? (
-                    <>
-                      <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                      Redirecting...
-                    </>
-                  ) : !isAuthenticated ? (
+                  {!isAuthenticated ? (
                     <>
                       Sign Up & Start Free Trial
                       <ArrowRight className="h-5 w-5 ml-2" />
@@ -340,7 +410,7 @@ export default function Pricing() {
 
         <div className="mt-12 text-center text-sm text-muted-foreground">
           <p data-testid="text-faq-payment">
-            Secure payment processing by Stripe
+            Secure payment processing by Square
           </p>
           <p className="mt-2" data-testid="text-faq-cancel">
             Cancel your subscription anytime from your account page
@@ -350,6 +420,89 @@ export default function Pricing() {
           </p>
         </div>
       </div>
+
+      {/* Square Payment Dialog */}
+      <Dialog open={showPaymentDialog} onOpenChange={setShowPaymentDialog}>
+        <DialogContent className="sm:max-w-md" data-testid="dialog-payment">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CreditCard className="h-5 w-5 text-primary" />
+              Start Your Free Trial
+            </DialogTitle>
+            <DialogDescription>
+              Enter your payment information to start your 3-day free trial. You won't be charged until day 4.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handlePaymentSubmit} className="space-y-6">
+            {/* Square Card Input */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">
+                Card Information
+              </label>
+              <div 
+                id="card-container" 
+                className="min-h-[100px] p-4 border border-border rounded-md bg-background"
+                data-testid="square-card-container"
+              />
+            </div>
+
+            {/* Security Badge */}
+            <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/50 p-3 rounded-md">
+              <Lock className="h-4 w-4" />
+              <span>
+                Your payment information is secure and encrypted by Square
+              </span>
+            </div>
+
+            {/* Trial Info */}
+            <div className="bg-primary/5 border border-primary/20 rounded-md p-4 space-y-2">
+              <p className="text-sm font-medium text-foreground">
+                What happens next:
+              </p>
+              <ul className="text-sm text-muted-foreground space-y-1">
+                <li className="flex items-start gap-2">
+                  <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                  <span>Start using unlimited designs immediately</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                  <span>Free for 3 days - no charge today</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                  <span>$4.99/month after trial ends</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                  <span>Cancel anytime before trial ends</span>
+                </li>
+              </ul>
+            </div>
+
+            {/* Submit Button */}
+            <Button 
+              type="submit" 
+              className="w-full" 
+              size="lg"
+              disabled={isProcessing}
+              data-testid="button-submit-payment"
+            >
+              {isProcessing ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                  Processing...
+                </>
+              ) : (
+                <>
+                  Start Free Trial
+                  <ArrowRight className="h-5 w-5 ml-2" />
+                </>
+              )}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
