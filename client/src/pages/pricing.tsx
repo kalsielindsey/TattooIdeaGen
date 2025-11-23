@@ -49,24 +49,26 @@ export default function Pricing() {
     },
   });
 
+  // Initialize Square payment form when dialog opens
   useEffect(() => {
     if (showPaymentDialog && typeof Square !== 'undefined' && !isInitializedRef.current) {
       initializeSquarePayment();
     }
-    
-    // Cleanup when dialog closes
-    return () => {
-      if (!showPaymentDialog && cardRef.current) {
-        try {
-          cardRef.current.destroy();
-        } catch (e) {
-          // Ignore errors during cleanup
-        }
-        cardRef.current = null;
-        paymentFormRef.current = null;
-        isInitializedRef.current = false;
+  }, [showPaymentDialog]);
+
+  // Cleanup when dialog closes
+  useEffect(() => {
+    if (!showPaymentDialog && cardRef.current) {
+      try {
+        cardRef.current.destroy();
+      } catch (e) {
+        // Ignore errors during cleanup
       }
-    };
+      cardRef.current = null;
+      paymentFormRef.current = null;
+      isInitializedRef.current = false;
+      setIsLoadingPaymentForm(false);
+    }
   }, [showPaymentDialog]);
 
   const initializeSquarePayment = async () => {
