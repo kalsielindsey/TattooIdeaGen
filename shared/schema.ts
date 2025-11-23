@@ -14,24 +14,21 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
-// User storage table (updated for Replit Auth + Stripe)
+// User storage table (updated for Replit Auth + Square)
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   email: varchar("email").unique(),
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
-  // Stripe fields
-  stripeCustomerId: varchar("stripe_customer_id"),
-  stripeSubscriptionId: varchar("stripe_subscription_id"),
+  // Square fields
+  squareCustomerId: varchar("square_customer_id"),
+  squareSubscriptionId: varchar("square_subscription_id"),
   subscriptionStatus: varchar("subscription_status"), // "trial", "active", "past_due", "canceled", "incomplete"
-  subscriptionTier: varchar("subscription_tier").default("pro"), // "basic", "pro", "unlimited"
+  subscriptionTier: varchar("subscription_tier").default("premium"), // "premium" for $9.99/month unlimited
   cancelAtPeriodEnd: varchar("cancel_at_period_end").default("false"), // "true" if subscription will cancel at end of period
   trialEndsAt: timestamp("trial_ends_at"),
   subscriptionEndsAt: timestamp("subscription_ends_at"),
-  // Usage tracking for tiered limits
-  monthlyUsageCount: varchar("monthly_usage_count").default("0"),
-  usageResetDate: timestamp("usage_reset_date"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
