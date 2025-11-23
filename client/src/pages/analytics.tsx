@@ -430,7 +430,7 @@ export default function Analytics() {
                                     This will permanently delete <strong>{userRow.email}</strong> and all their data, including:
                                     <ul className="list-disc list-inside mt-2 space-y-1">
                                       <li>All tattoo generations</li>
-                                      <li>Stripe subscription (if active)</li>
+                                      <li>Square subscription (if active)</li>
                                       <li>User profile information</li>
                                     </ul>
                                     <p className="mt-2 font-semibold text-destructive">This action cannot be undone.</p>

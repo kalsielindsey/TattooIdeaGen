@@ -56,7 +56,7 @@ export function TrialExpiredModal({ user }: TrialExpiredModalProps) {
           <AlertDialogTitle>Your 3-Day Trial Has Ended</AlertDialogTitle>
           <AlertDialogDescription>
             Thanks for trying our AI tattoo design generator! To continue creating unlimited designs,
-            subscribe to our Premium plan for just $9.99/month.
+            subscribe to our Premium plan for just $4.99/month.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
