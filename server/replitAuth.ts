@@ -61,18 +61,16 @@ async function upsertUser(
   const userId = claims["sub"];
   const existingUser = await storage.getUser(userId);
   
-  // Set 3-day trial for new users
-  const trialEndsAt = existingUser?.trialEndsAt || new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
-  
+  // New users start with no subscription - they must enter payment info to get trial
   await storage.upsertUser({
     id: userId,
     email: claims["email"],
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
-    subscriptionStatus: existingUser?.subscriptionStatus || "trial",
+    subscriptionStatus: existingUser?.subscriptionStatus || null,
     subscriptionTier: existingUser?.subscriptionTier || null,
-    trialEndsAt: existingUser?.trialEndsAt || trialEndsAt,
+    trialEndsAt: existingUser?.trialEndsAt || null,
   });
 }
 
