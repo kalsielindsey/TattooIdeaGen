@@ -35,6 +35,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
   await setupAuth(app);
 
+  // Square configuration endpoint for frontend
+  app.get('/api/square-config', (req, res) => {
+    res.json({
+      applicationId: process.env.SQUARE_APPLICATION_ID || '',
+      locationId: process.env.SQUARE_LOCATION_ID || '',
+    });
+  });
+
   // Auth endpoint - get current user
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {

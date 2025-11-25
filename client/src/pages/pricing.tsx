@@ -88,8 +88,14 @@ export default function Pricing() {
     try {
       setIsLoadingPaymentForm(true);
       
-      const applicationId = import.meta.env.VITE_SQUARE_APPLICATION_ID;
-      const locationId = import.meta.env.VITE_SQUARE_LOCATION_ID;
+      // Fetch Square configuration from backend API
+      const configResponse = await fetch('/api/square-config');
+      if (!configResponse.ok) {
+        throw new Error("Failed to load payment configuration");
+      }
+      const config = await configResponse.json();
+      
+      const { applicationId, locationId } = config;
       
       if (!applicationId || !locationId) {
         throw new Error("Square configuration missing");
