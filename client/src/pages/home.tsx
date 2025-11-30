@@ -408,9 +408,17 @@ export default function Home() {
     setPreviewUrls([]);
   };
 
-  // Check if user has active access (subscription or trial)
+  // Owner accounts with unlimited access
+  const UNLIMITED_ACCESS_EMAILS = [
+    'kalsietattoos@gmail.com',
+    'kalsie.lindsey@gmail.com',
+  ];
+
+  // Check if user has active access (subscription, trial, or owner account)
   const now = new Date();
+  const isOwnerAccount = user?.email && UNLIMITED_ACCESS_EMAILS.includes(user.email.toLowerCase());
   const hasActiveAccess = user && (
+    isOwnerAccount ||
     user.subscriptionStatus === "active" ||
     (user.subscriptionStatus === "past_due" && user.subscriptionEndsAt && new Date(user.subscriptionEndsAt) > now) ||
     (user.subscriptionStatus === "trial" && user.trialEndsAt && new Date(user.trialEndsAt) > now)

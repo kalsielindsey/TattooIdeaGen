@@ -125,7 +125,24 @@ export default function Account() {
     );
   }
 
+  // Owner accounts with unlimited access
+  const UNLIMITED_ACCESS_EMAILS = [
+    'kalsietattoos@gmail.com',
+    'kalsie.lindsey@gmail.com',
+  ];
+  const isOwnerAccount = user.email && UNLIMITED_ACCESS_EMAILS.includes(user.email.toLowerCase());
+
   const getStatusDisplay = () => {
+    // Owner accounts always show unlimited access
+    if (isOwnerAccount) {
+      return {
+        icon: <Crown className="h-6 w-6 text-primary" data-testid="icon-status-owner" />,
+        label: "Owner Account",
+        description: "You have unlimited access to all features.",
+        variant: "default" as const,
+      };
+    }
+
     const now = new Date();
     const trialEndsAt = user.trialEndsAt ? new Date(user.trialEndsAt) : null;
     const subscriptionEndsAt = user.subscriptionEndsAt ? new Date(user.subscriptionEndsAt) : null;

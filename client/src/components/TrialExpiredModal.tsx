@@ -14,9 +14,20 @@ interface TrialExpiredModalProps {
   user: User | undefined;
 }
 
+// Owner accounts with unlimited access - never show trial expired
+const UNLIMITED_ACCESS_EMAILS = [
+  'kalsietattoos@gmail.com',
+  'kalsie.lindsey@gmail.com',
+];
+
 // Helper function to check if trial has expired
 function isTrialExpired(user: User | undefined): boolean {
   if (!user) return false;
+  
+  // Owner accounts never have expired trials
+  if (user.email && UNLIMITED_ACCESS_EMAILS.includes(user.email.toLowerCase())) {
+    return false;
+  }
   
   const now = new Date();
   return (
