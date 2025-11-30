@@ -8,6 +8,12 @@ import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
 
+// Emails with unlimited access (owner accounts)
+const UNLIMITED_ACCESS_EMAILS = [
+  'kalsietattoos@gmail.com',
+  'kalsie.lindsey@gmail.com',
+];
+
 const getOidcConfig = memoize(
   async () => {
     return await client.discovery(
@@ -198,6 +204,11 @@ export const hasActiveSubscription: RequestHandler = async (req, res, next) => {
     return res.status(401).json({ message: "User not found" });
   }
 
+  // Grant unlimited access to owner accounts
+  if (user.email && UNLIMITED_ACCESS_EMAILS.includes(user.email.toLowerCase())) {
+    return next();
+  }
+
   const now = new Date();
   const status = user.subscriptionStatus;
 
@@ -233,6 +244,11 @@ export const hasRemainingUsage: RequestHandler = async (req, res, next) => {
 
   if (!user) {
     return res.status(401).json({ message: "User not found" });
+  }
+
+  // Grant unlimited access to owner accounts
+  if (user.email && UNLIMITED_ACCESS_EMAILS.includes(user.email.toLowerCase())) {
+    return next();
   }
 
   const now = new Date();

@@ -43,7 +43,8 @@ Preferred communication style: Simple, everyday language.
 - Account page shows "Premium (Unlimited)" for active subscribers
 - Home page displays unlimited access message for active users
 - Analytics tracks trial vs active subscriber metrics
-- Owner account (kalsietattoos@gmail.com) has admin access for testing and analytics
+- Owner accounts with unlimited access: kalsietattoos@gmail.com, kalsie.lindsey@gmail.com
+- Admin access (analytics, user management): kalsietattoos@gmail.com
 
 ## System Architecture
 
