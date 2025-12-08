@@ -79,22 +79,17 @@ export async function generateTattooImage(
 
   switch (variation) {
     case "on-skin":
-      // Create 3 dramatically different COMPOSITION variations (40%+ difference in layout)
-      const compositionVariants = [
-        // Composition 1: Flowing cascade arrangement - vertical, trailing elements
-        "CASCADING FLOW COMPOSITION: Design arranged in a flowing vertical cascade that trails naturally along the body. Elements stack and flow in one clear direction (top to bottom or diagonal sweep). Use elongated proportions with trailing elements like vines, ribbons, or organic extensions. The silhouette should be tall and narrow, perfect for sleeve, forearm, or spine placement. DO NOT use circular or centered layouts.",
-        
-        // Composition 2: Centered medallion/wreath - circular, symmetrical focal point
-        "CENTERED MEDALLION COMPOSITION: Design arranged as a circular or radially symmetric focal point. Elements wrap around a central core forming a medallion, mandala, or wreath shape. Use balanced symmetry with elements radiating outward from center. The silhouette should be round or oval, perfect for shoulder, chest, or thigh placement. DO NOT use linear cascading or scattered layouts.",
-        
-        // Composition 3: Asymmetrical cluster - off-center, dynamic grouping
-        "ASYMMETRICAL CLUSTER COMPOSITION: Design arranged as a dynamic off-center grouping with scattered supporting elements. Main focal point positioned to one side with smaller elements trailing or floating nearby. Use intentional imbalance for visual interest. The silhouette should be irregular and organic, perfect for ribs, hip, or creative placement. DO NOT use centered or symmetrical layouts."
+      // Create 3 distinct style variations for noticeable differences
+      const styleDirections = [
+        "Bold traditional style with thick outlines and solid colors, vibrant and eye-catching approach",
+        "Delicate fine-line minimalist style with thin elegant linework and subtle shading, refined and understated approach",
+        "Modern illustrative style with dynamic composition, creative use of negative space, contemporary artistic interpretation"
       ];
-      const compositionDirection = styleVariant !== undefined && styleVariant < 3 
-        ? compositionVariants[styleVariant] 
-        : compositionVariants[0];
+      const styleDirection = styleVariant !== undefined && styleVariant < 3 
+        ? styleDirections[styleVariant] 
+        : styleDirections[0];
       
-      enhancedPrompt = `IMPORTANT: Create a COMPLETELY DIFFERENT design layout from other options. ${compositionDirection}. This composition must be at least 40% different in arrangement, element placement, and overall silhouette from alternatives. Beautiful detailed tattoo artwork with rich colors and professional quality. Realistic human skin with accurate lighting, skin texture, and natural body placement. Design concept: ${prompt}`;
+      enhancedPrompt = `${styleDirection}. A fully rendered, high-detail, full-color tattoo artwork placed on realistic human skin with accurate lighting, skin texture, and natural body placement showing how the tattoo flows with anatomy. Professional photography quality. ${prompt}`;
       break;
     case "print":
       enhancedPrompt = `A complete flat tattoo design artwork on clean pure white background, centered, print-ready, NO shadows, NO skin, NO perspective distortion. The FULL design shown straight-on with ALL edges visible and complete. Highly detailed vibrant colors, professional illustration style perfect for reference sheets. This must be the complete artwork as if drawn flat, not as it appears on curved skin. ${prompt}`;
