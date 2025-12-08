@@ -79,17 +79,22 @@ export async function generateTattooImage(
 
   switch (variation) {
     case "on-skin":
-      // Create 3 distinct style variations for noticeable differences
+      // Create 3 dramatically different style variations
       const styleDirections = [
-        "Bold traditional style with thick outlines and solid colors, vibrant and eye-catching approach",
-        "Delicate fine-line minimalist style with thin elegant linework and subtle shading, refined and understated approach",
-        "Modern illustrative style with dynamic composition, creative use of negative space, contemporary artistic interpretation"
+        // Style 1: Bold, saturated, graphic - American Traditional / Neo-Traditional
+        "BOLD AMERICAN TRADITIONAL STYLE: Thick black outlines (2-3mm weight), limited palette of saturated primary colors (deep red, golden yellow, forest green, navy blue), flat color fills with no gradients, iconic composition with strong silhouettes, vintage tattoo flash aesthetic, high contrast and graphic punch",
+        
+        // Style 2: Delicate, monochromatic, elegant - Fine Line / Ornamental  
+        "FINE LINE MICRO-REALISM STYLE: Ultra-thin single-needle linework (0.5mm or less), BLACK AND GREY ONLY with no color, intricate dot shading and stippling, delicate ornamental details, elegant negative space usage, whisper-light appearance, sophisticated and understated with photorealistic detail in miniature scale",
+        
+        // Style 3: Painterly, flowing, dramatic - Watercolor / Abstract Expressionist
+        "WATERCOLOR ABSTRACT STYLE: Loose painterly brushstrokes with color bleeding outside lines, vibrant splashes of magenta, teal, and orange in unexpected combinations, intentional drips and splatters, minimal or broken outlines, dreamy ethereal atmosphere, artistic interpretation rather than literal representation, fluid organic shapes that suggest movement"
       ];
       const styleDirection = styleVariant !== undefined && styleVariant < 3 
         ? styleDirections[styleVariant] 
         : styleDirections[0];
       
-      enhancedPrompt = `${styleDirection}. A fully rendered, high-detail, full-color tattoo artwork placed on realistic human skin with accurate lighting, skin texture, and natural body placement showing how the tattoo flows with anatomy. Professional photography quality. ${prompt}`;
+      enhancedPrompt = `${styleDirection}. Create a COMPLETELY UNIQUE interpretation using this specific style. The design must look dramatically different from other style options. Realistic human skin with accurate lighting, skin texture, and natural body placement showing how the tattoo flows with anatomy. Professional photography quality. Design concept: ${prompt}`;
       break;
     case "print":
       enhancedPrompt = `A complete flat tattoo design artwork on clean pure white background, centered, print-ready, NO shadows, NO skin, NO perspective distortion. The FULL design shown straight-on with ALL edges visible and complete. Highly detailed vibrant colors, professional illustration style perfect for reference sheets. This must be the complete artwork as if drawn flat, not as it appears on curved skin. ${prompt}`;
