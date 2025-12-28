@@ -7,7 +7,7 @@ import { analyzeReferenceImages, generateTattooImage, generateFlatVersion, enhan
 import { setupAuth, isAuthenticated, hasActiveSubscription, hasRemainingUsage, isAdmin } from "./replitAuth";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
-import { customersApi, subscriptionsApi } from "./square";
+import { customersApi, subscriptionsApi, cardsApi } from "./square";
 import crypto from "crypto";
 
 if (!process.env.SQUARE_ACCESS_TOKEN) {
@@ -331,13 +331,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Create subscription with 3-day trial
+      // First, create a card on file using the payment nonce
+      const cardResult = await cardsApi.createCard({
+        idempotencyKey: crypto.randomUUID(),
+        sourceId: sourceId, // The card nonce from the frontend
+        card: {
+          customerId,
+        },
+      });
+
+      const cardId = cardResult.result.card?.id;
+      if (!cardId) {
+        throw new Error("Failed to create card on file");
+      }
+
+      // Create subscription with 3-day trial using the stored card
       const { result } = await subscriptionsApi.createSubscription({
         idempotencyKey: crypto.randomUUID(),
         locationId: SQUARE_LOCATION_ID,
         customerId,
         planVariationId: SQUARE_PLAN_VARIATION_ID,
-        cardId: sourceId,
+        cardId: cardId, // Use the stored card ID, not the nonce
         startDate: new Date().toISOString().split('T')[0], // Today's date in YYYY-MM-DD
       });
 

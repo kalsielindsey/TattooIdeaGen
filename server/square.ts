@@ -13,3 +13,4 @@ export const subscriptionsApi = squareClient.subscriptionsApi;
 export const customersApi = squareClient.customersApi;
 export const paymentsApi = squareClient.paymentsApi;
 export const locationsApi = squareClient.locationsApi;
+export const cardsApi = squareClient.cardsApi;
