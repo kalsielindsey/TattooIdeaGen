@@ -314,13 +314,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Create Square customer if they don't have one
       if (!customerId) {
-        const { result } = await customersApi.createCustomer({
-          emailAddress: user.email || undefined,
-          givenName: user.firstName || undefined,
-          familyName: user.lastName || undefined,
-          referenceId: userId,
-        });
-        customerId = result.customer?.id || null;
+        console.log("Creating Square customer for user:", userId);
+        try {
+          const { result } = await customersApi.createCustomer({
+            emailAddress: user.email || undefined,
+            givenName: user.firstName || undefined,
+            familyName: user.lastName || undefined,
+            referenceId: userId,
+          });
+          customerId = result.customer?.id || null;
+        } catch (customerError: any) {
+          console.error("Error creating Square customer:", JSON.stringify(customerError, null, 2));
+          throw new Error(`Customer creation failed: ${customerError.message || 'Unknown error'}`);
+        }
         
         if (!customerId) {
           throw new Error("Failed to create Square customer");
@@ -332,28 +338,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // First, create a card on file using the payment nonce
-      const cardResult = await cardsApi.createCard({
-        idempotencyKey: crypto.randomUUID(),
-        sourceId: sourceId, // The card nonce from the frontend
-        card: {
-          customerId,
-        },
-      });
-
-      const cardId = cardResult.result.card?.id;
-      if (!cardId) {
-        throw new Error("Failed to create card on file");
+      console.log("Creating card on file for customer:", customerId);
+      let cardId: string;
+      try {
+        const cardResult = await cardsApi.createCard({
+          idempotencyKey: crypto.randomUUID(),
+          sourceId: sourceId, // The card nonce from the frontend
+          card: {
+            customerId,
+          },
+        });
+        cardId = cardResult.result.card?.id || '';
+        if (!cardId) {
+          throw new Error("No card ID returned");
+        }
+      } catch (cardError: any) {
+        console.error("Error creating card:", JSON.stringify(cardError, null, 2));
+        throw new Error(`Card creation failed: ${cardError.message || 'Unknown error'}`);
       }
 
       // Create subscription with 3-day trial using the stored card
-      const { result } = await subscriptionsApi.createSubscription({
-        idempotencyKey: crypto.randomUUID(),
-        locationId: SQUARE_LOCATION_ID,
-        customerId,
-        planVariationId: SQUARE_PLAN_VARIATION_ID,
-        cardId: cardId, // Use the stored card ID, not the nonce
-        startDate: new Date().toISOString().split('T')[0], // Today's date in YYYY-MM-DD
-      });
+      console.log("Creating subscription with card:", cardId, "location:", SQUARE_LOCATION_ID, "plan:", SQUARE_PLAN_VARIATION_ID);
+      let result;
+      try {
+        const subResponse = await subscriptionsApi.createSubscription({
+          idempotencyKey: crypto.randomUUID(),
+          locationId: SQUARE_LOCATION_ID,
+          customerId,
+          planVariationId: SQUARE_PLAN_VARIATION_ID,
+          cardId: cardId,
+          startDate: new Date().toISOString().split('T')[0],
+        });
+        result = subResponse.result;
+      } catch (subError: any) {
+        console.error("Error creating subscription:", JSON.stringify(subError, null, 2));
+        throw new Error(`Subscription creation failed: ${subError.message || 'Unknown error'}`);
+      }
 
       const subscription = result.subscription;
 
